@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_04_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_04_130000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -3186,6 +3186,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_120000) do
     t.index ["account_id"], name: "index_zakat_asset_profiles_on_account_id", unique: true
   end
 
+  create_table "zakat_metal_prices", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "family_id", null: false
+    t.string "metal", null: false
+    t.date "date", null: false
+    t.decimal "price_per_gram", precision: 19, scale: 4, null: false
+    t.string "currency", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["family_id", "metal", "currency", "date"], name: "index_zakat_metal_prices_on_family_metal_currency_date", unique: true
+  end
+
   add_foreign_key "account_providers", "accounts", on_delete: :cascade
   add_foreign_key "account_shares", "accounts"
   add_foreign_key "account_shares", "users"
@@ -3400,4 +3411,5 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_120000) do
   add_foreign_key "wise_accounts", "wise_items", on_delete: :cascade
   add_foreign_key "wise_items", "families"
   add_foreign_key "zakat_asset_profiles", "accounts", on_delete: :cascade
+  add_foreign_key "zakat_metal_prices", "families", on_delete: :cascade
 end

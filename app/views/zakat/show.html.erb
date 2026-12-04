@@ -11,6 +11,8 @@
 
   <%= render DS::Alert.new(message: t(".estimate_disclaimer"), variant: :info) %>
 
+  <%= render "zakat/metal_prices", metal_prices: @metal_prices, manual_prices: @manual_prices, new_metal_price: @new_metal_price %>
+
   <%= render DS::EmptyState.new(
         icon: "coins",
         title: t(".empty_title"),

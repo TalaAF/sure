@@ -48,6 +48,18 @@ class ZakatAssetProfile < ApplicationRecord
     account&.accountable_type == "OtherAsset"
   end
 
+  # Grams of pure metal: 24K gold equivalent, or fine silver. Nil when the
+  # details are incomplete.
+  def pure_grams
+    return if weight_grams.nil?
+
+    if gold? && karat
+      weight_grams * karat / BigDecimal(24)
+    elsif silver? && purity_permille
+      weight_grams * purity_permille / BigDecimal(1000)
+    end
+  end
+
   def gold?
     metal == "gold"
   end

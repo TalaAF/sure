@@ -80,6 +80,24 @@ From *Fatawa* vol. 6, pp. 66–67:
 
   In Zakat details, choose "Personal use (jewellery worn for adornment)" only when all three hold. Otherwise choose "Savings".
 
+### Gold and silver prices
+
+Sure values gold and silver by their **pure** weight:
+
+- Gold: weight × karat ÷ 24, which gives the 24K equivalent.
+- Silver: weight × purity ÷ 1000.
+
+The 24K gold price also gives the cash nisab: 85 g × the price of one gram.
+
+Prices are per gram of pure metal, in the family currency. For each date Sure uses the most recent price on or before it, from either source:
+
+- **Market rate:** a stored XAU or XAG exchange rate, quoted per troy ounce (31.1034768 g).
+- **Entered manually:** a dated price added on the Zakat page.
+
+If both sources have a price on the same day, the market rate is used. Sure never uses a price dated after the day it is valuing. Every price is shown with its source, its date and how many days old it is. With no price at all, anything that depends on one is reported as missing data, not estimated.
+
+Amounts are calculated with `BigDecimal` and Sure's `Money` type, never floating point.
+
 ### Lunar year: Umm al-Qura calendar
 
 A hawl is one Hijri year. For example, the hawl starting 13 Jumada al-Akhirah 1446 ends on 13 Jumada al-Akhirah 1447. Sure converts dates with the published **Umm al-Qura** month table for 1356–1500 AH (1937–2077), in `Zakat::HijriCalendar`. If the next year's month has only 29 days, an anniversary on day 30 moves to day 29.

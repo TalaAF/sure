@@ -68,6 +68,16 @@ class ZakatAssetProfileTest < ActiveSupport::TestCase
     assert profile.errors.of_kind?(:metal, :present)
   end
 
+  test "pure grams convert gold to 24K and silver by purity" do
+    gold = ZakatAssetProfile.new(metal: "gold", weight_grams: BigDecimal("20"), karat: 21)
+    silver = ZakatAssetProfile.new(metal: "silver", weight_grams: BigDecimal("500"), purity_permille: 925)
+    incomplete = ZakatAssetProfile.new(metal: "gold", weight_grams: BigDecimal("20"))
+
+    assert_equal BigDecimal("17.5"), gold.pure_grams
+    assert_equal BigDecimal("462.5"), silver.pure_grams
+    assert_nil incomplete.pure_grams
+  end
+
   test "weight without a metal and future acquisition dates are rejected" do
     assert_not ZakatAssetProfile.new(account: accounts(:other_asset), weight_grams: 10).valid?
     assert_not ZakatAssetProfile.new(account: accounts(:property), acquired_on: Date.current + 1).valid?

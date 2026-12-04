@@ -1,0 +1,9 @@
+---
+en:
+  activerecord:
+    attributes:
+      zakat_metal_price:
+        currency: Currency
+        date: Date
+        metal: Metal
+        price_per_gram: Price per gram

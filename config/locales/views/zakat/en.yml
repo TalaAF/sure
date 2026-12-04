@@ -8,3 +8,29 @@ en:
       estimate_disclaimer: Zakat figures here are estimates based on your Sure records. They are not a fatwa or a confirmed obligation.
       empty_title: Zakat estimates are coming soon
       empty_description: Asset classification and the estimate breakdown will appear here in a later update.
+    metal_prices:
+      title: Gold and silver prices
+      subtitle: Per gram of pure metal (24K gold, fine silver) in %{currency}. The latest price on or before each date is used.
+      metals:
+        gold: Gold (24K)
+        silver: Silver (fine)
+      sources:
+        provider: Market rate
+        manual: Entered manually
+      today: today
+      age:
+        one: "%{count} day old"
+        other: "%{count} days old"
+      missing: No price yet
+      add_title: Add a price
+      metal: Metal
+      date: Date
+      price_per_gram: Price per gram
+      add: Add price
+      manual_title: Prices you entered
+      delete: Delete price
+  zakat_metal_prices:
+    create:
+      success: Price added
+    destroy:
+      success: Price deleted
