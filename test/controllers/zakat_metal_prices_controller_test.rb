@@ -49,6 +49,25 @@ class ZakatMetalPricesControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to settings_preferences_path
   end
 
+  test "the manage-prices modal lists the family's prices and the form" do
+    price = @family.zakat_metal_prices.create!(metal: "silver", date: Date.current, price_per_gram: 1, currency: @family.currency)
+
+    get zakat_metal_prices_path
+
+    assert_response :success
+    assert_select "form[action='#{zakat_metal_prices_path}']"
+    assert_select "#zakat_metal_price_#{price.id}"
+  end
+
+  test "the zakat page shows karat prices derived from the gold price" do
+    @family.zakat_metal_prices.create!(metal: "gold", date: Date.current, price_per_gram: 120, currency: @family.currency)
+
+    get zakat_path
+
+    assert_select "#zakat_metal_price_gold", text: /21K/
+    assert_select "#zakat_nisab", text: /10,200/
+  end
+
   test "the zakat page shows each price with its source, date and age, or that it is missing" do
     @family.zakat_metal_prices.create!(metal: "gold", date: Date.current - 3, price_per_gram: 95, currency: @family.currency)
 

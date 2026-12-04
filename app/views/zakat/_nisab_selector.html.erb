@@ -1,0 +1,10 @@
+<%# locals: (nisab:) %>
+<div class="space-y-1 text-right">
+  <%= render DS::SegmentedControl.new(aria_label: t(".label")) do |control| %>
+    <% Zakat::Rules::NISAB_BASES.each do |basis| %>
+      <% control.with_segment(t(".bases.#{basis}"), active: nisab.basis == basis,
+                              href: zakat_path(nisab_basis: basis), data: { turbo_method: :patch }) %>
+    <% end %>
+  <% end %>
+  <p class="text-xs text-secondary"><%= t(".hints.#{nisab.basis}") %></p>
+</div>

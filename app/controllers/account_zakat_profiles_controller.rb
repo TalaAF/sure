@@ -1,5 +1,5 @@
 class AccountZakatProfilesController < ApplicationController
-  include ZakatGateable
+  include ZakatGateable, StreamExtensions
 
   before_action :set_account
   before_action :set_profile
@@ -9,7 +9,7 @@ class AccountZakatProfilesController < ApplicationController
 
   def update
     if @profile.update(profile_params)
-      redirect_to account_path(@account), notice: t(".success")
+      frame_redirect_to account_path(@account), notice: t(".success")
     else
       render :show, status: :unprocessable_entity
     end

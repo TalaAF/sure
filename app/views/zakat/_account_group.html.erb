@@ -1,0 +1,12 @@
+<%# locals: (group:, rows:, overview:) %>
+<div id="zakat_group_<%= group %>">
+  <%= render DS::Section.new(title: t(".titles.#{group}"), count: rows.size) do %>
+    <% if rows.any? %>
+      <% rows.each do |row| %>
+        <%= render "zakat/account_row", row: row, overview: overview %>
+      <% end %>
+    <% else %>
+      <p class="px-4 py-3 text-sm text-secondary"><%= t(".empty.#{group}") %></p>
+    <% end %>
+  <% end %>
+</div>

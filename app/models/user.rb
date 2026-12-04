@@ -1056,6 +1056,12 @@ class User < ApplicationRecord
     preview_features_enabled? && preferences&.dig("zakat_enabled") == true
   end
 
+  # Gold is the official Palestinian cash nisab; silver is an alternative
+  # benchmark the user can choose.
+  def zakat_nisab_basis
+    preferences&.dig("zakat_nisab_basis").presence_in(Zakat::Rules::NISAB_BASES) || "gold"
+  end
+
   private
     def apply_ui_layout_defaults
       self.ui_layout = (ui_layout.presence || self.class.default_ui_layout)

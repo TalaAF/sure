@@ -1,21 +1,45 @@
 <% content_for :page_title, t(".title") %>
 
-<div class="space-y-6 pb-6 lg:pb-12">
-  <header>
-    <div class="flex items-center gap-2">
-      <h1 class="text-2xl font-semibold text-primary"><%= t(".title") %></h1>
-      <%= render DS::Pill.new(label: t("shared.preview"), size: :md) %>
+<div class="@container space-y-6 pb-6 lg:pb-12">
+  <header class="flex flex-wrap items-start justify-between gap-4">
+    <div>
+      <div class="flex items-center gap-2">
+        <h1 class="text-2xl font-semibold text-primary"><%= t(".title") %></h1>
+        <%= render DS::Pill.new(label: t("shared.preview"), size: :md) %>
+      </div>
+      <p class="text-sm text-secondary mt-1"><%= t(".subtitle") %></p>
     </div>
-    <p class="text-sm text-secondary mt-1"><%= t(".subtitle") %></p>
+    <%= render "zakat/nisab_selector", nisab: @overview.nisab %>
   </header>
 
-  <%= render DS::Alert.new(message: t(".estimate_disclaimer"), variant: :info) %>
+  <%= render "zakat/summary", overview: @overview %>
 
-  <%= render "zakat/metal_prices", metal_prices: @metal_prices, manual_prices: @manual_prices, new_metal_price: @new_metal_price %>
+  <% if @overview.needs_review_count.positive? %>
+    <%= render DS::Alert.new(message: t(".needs_review", count: @overview.needs_review_count), variant: :warning) %>
+  <% end %>
 
-  <%= render DS::EmptyState.new(
-        icon: "coins",
-        title: t(".empty_title"),
-        description: t(".empty_description")
-      ) %>
+  <div class="grid grid-cols-1 @4xl:grid-cols-3 gap-6 items-start">
+    <div class="@4xl:col-span-2 space-y-6">
+      <% Zakat::Overview::GROUPS.excluding(:other).each do |group| %>
+        <%= render "zakat/account_group", group: group, rows: @overview.account_groups[group], overview: @overview %>
+      <% end %>
+
+      <% if @overview.account_groups[:other].any? %>
+        <%= render DS::Disclosure.new(title: t(".other_title", count: @overview.account_groups[:other].size), variant: :card) do %>
+          <div class="divide-y divide-subdued">
+            <% @overview.account_groups[:other].each do |row| %>
+              <%= render "zakat/account_row", row: row, overview: @overview %>
+            <% end %>
+          </div>
+        <% end %>
+      <% end %>
+    </div>
+
+    <div class="space-y-6">
+      <%= render "zakat/breakdown", overview: @overview %>
+      <%= render "zakat/metal_prices", overview: @overview %>
+    </div>
+  </div>
+
+  <p class="text-xs text-subdued"><%= t(".estimate_disclaimer") %></p>
 </div>

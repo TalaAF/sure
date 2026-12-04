@@ -1,54 +1,35 @@
-<%# locals: (metal_prices:, manual_prices:, new_metal_price:) %>
-<section class="bg-container rounded-xl shadow-border-xs p-4 space-y-4">
-  <header>
-    <h2 class="text-base font-medium text-primary"><%= t(".title") %></h2>
-    <p class="text-sm text-secondary"><%= t(".subtitle", currency: new_metal_price.currency) %></p>
-  </header>
-
-  <div class="divide-y divide-subdued">
-    <% metal_prices.each do |metal, price| %>
-      <div class="flex items-center justify-between gap-4 py-2" id="zakat_metal_price_<%= metal %>">
-        <p class="text-sm text-primary"><%= t(".metals.#{metal}") %></p>
-        <% if price %>
-          <div class="text-right">
-            <p class="text-sm font-medium text-primary privacy-sensitive"><%= price.per_gram.format %></p>
-            <p class="text-xs text-secondary">
-              <%= t(".sources.#{price.source}") %> · <%= format_date(price.date) %> ·
-              <%= price.age_in_days.zero? ? t(".today") : t(".age", count: price.age_in_days) %>
-            </p>
-          </div>
-        <% else %>
-          <%= render DS::Pill.new(label: t(".missing"), tone: :warning) %>
-        <% end %>
-      </div>
-    <% end %>
+<%# locals: (overview:) %>
+<%= render DS::Card.new(id: "zakat_metal_prices") do %>
+  <div class="flex items-center justify-between gap-2 mb-3">
+    <h2 class="text-sm font-medium text-primary"><%= t(".title") %></h2>
+    <%= render DS::Link.new(text: t(".manage"), variant: "secondary", size: "sm", href: zakat_metal_prices_path, frame: :modal) %>
   </div>
+  <p class="text-xs text-secondary mb-3"><%= t(".subtitle", currency: overview.currency) %></p>
 
-  <%= styled_form_with model: new_metal_price, url: zakat_metal_prices_path, class: "space-y-3" do |form| %>
-    <p class="text-sm font-medium text-primary"><%= t(".add_title") %></p>
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-      <%= form.select :metal, ZakatAssetProfile::METALS.map { |metal| [ t(".metals.#{metal}"), metal ] }, { label: t(".metal") } %>
-      <%= form.date_field :date, label: t(".date"), max: Date.current, required: true %>
-      <%= form.number_field :price_per_gram, label: t(".price_per_gram"), step: "0.0001", min: 0, required: true %>
-    </div>
-    <div class="flex justify-end">
-      <%= render DS::Button.new(text: t(".add"), type: :submit, class: "md:w-auto w-full justify-center") %>
-    </div>
-  <% end %>
-
-  <% if manual_prices.any? %>
-    <div class="space-y-1">
-      <p class="text-sm font-medium text-primary"><%= t(".manual_title") %></p>
-      <% manual_prices.each do |price| %>
-        <div class="flex items-center justify-between gap-4 text-sm" id="<%= dom_id(price) %>">
-          <span class="text-secondary"><%= format_date(price.date) %> · <%= t(".metals.#{price.metal}") %></span>
-          <div class="flex items-center gap-2">
-            <span class="text-primary privacy-sensitive"><%= Money.new(price.price_per_gram, price.currency).format %></span>
-            <%= render DS::Button.new(variant: :ghost, size: :sm, icon: "trash-2", href: zakat_metal_price_path(price),
-                                      method: :delete, "aria-label": t(".delete")) %>
-          </div>
-        </div>
+  <% overview.metal_prices.each do |metal, price| %>
+    <div class="py-2 border-t border-subdued" id="zakat_metal_price_<%= metal %>">
+      <p class="text-sm font-medium text-primary"><%= t(".metals.#{metal}") %></p>
+      <% if price %>
+        <p class="text-xs text-secondary mb-2">
+          <%= t(".sources.#{price.source}") %> · <%= format_date(price.date) %> ·
+          <%= price.age_in_days.zero? ? t(".today") : t(".age", count: price.age_in_days) %>
+        </p>
+        <dl class="space-y-1 text-sm">
+          <% if metal == "gold" %>
+            <% overview.karat_prices.each do |karat, per_gram| %>
+              <%= render DS::DetailRow.new(label: t(".karat", karat: karat)) do |row| %>
+                <% row.with_value do %><span class="tabular-nums privacy-sensitive"><%= format_money(per_gram) %></span><% end %>
+              <% end %>
+            <% end %>
+          <% else %>
+            <%= render DS::DetailRow.new(label: t(".fine_silver")) do |row| %>
+              <% row.with_value do %><span class="tabular-nums privacy-sensitive"><%= format_money(price.per_gram) %></span><% end %>
+            <% end %>
+          <% end %>
+        </dl>
+      <% else %>
+        <%= render DS::Pill.new(label: t(".missing"), tone: :warning, size: :sm) %>
       <% end %>
     </div>
   <% end %>
-</section>
+<% end %>

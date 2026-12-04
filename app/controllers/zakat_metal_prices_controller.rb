@@ -1,5 +1,11 @@
 class ZakatMetalPricesController < ApplicationController
-  include ZakatGateable
+  include ZakatGateable, StreamExtensions
+
+  def index
+    family = Current.family
+    @manual_prices = family.zakat_metal_prices.where(currency: family.currency).recent_first.limit(20)
+    @new_metal_price = family.zakat_metal_prices.build(date: Date.current, currency: family.currency)
+  end
 
   # Prices are always entered in the family currency, the currency the
   # estimate is shown in.
@@ -7,9 +13,9 @@ class ZakatMetalPricesController < ApplicationController
     price = Current.family.zakat_metal_prices.build(price_params.merge(currency: Current.family.currency))
 
     if price.save
-      redirect_to zakat_path, notice: t(".success")
+      frame_redirect_to zakat_path, notice: t(".success")
     else
-      redirect_to zakat_path, alert: price.errors.full_messages.to_sentence
+      frame_redirect_to zakat_path, alert: price.errors.full_messages.to_sentence
     end
   end
 

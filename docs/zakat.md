@@ -41,6 +41,8 @@ The nisab in money is the local price of one gram of 24-karat bullion multiplied
 
 In code these are `CASH_NISAB_GOLD_GRAMS = 85` and `NISAB_GOLD_KARAT = 24`.
 
+**Silver benchmark (alternative).** On the Zakat page you can switch the nisab to 595 g of fine silver. This is an alternative estimation benchmark only. The official Palestinian cash nisab is the gold one, and gold is the default. Decision 1/94/4 gives the silver nisab as 200 dirham. The 595 g figure is the common gram conversion of 200 dirham; it has no documented source here yet. The choice is saved per user as `zakat_nisab_basis`.
+
 ### Nisab must be held for the whole hawl
 
 In the Shafi'i school (with the Maliki and Hanbali schools and the majority), the nisab must exist **throughout** the lunar year:
@@ -151,7 +153,7 @@ Acquisition dates are optional. Where a hawl assessment needs one, a missing dat
 Sure does not implement these until a source is documented here:
 
 - **Debt deduction details:** the exact boundaries of the installment period, and whether interest within an installment is deducted. Decision 2/95 does not define either.
-- **Silver** nisab.
+- **Silver nisab in grams:** a source for converting 200 dirham to 595 g. Until then, silver is offered only as an alternative benchmark.
 - **Aggregation:** whether gold, silver, cash and trade goods are combined to reach the nisab.
 - **Trade goods,** including property bought for resale: their hawl and valuation conditions.
 - **Advance Zakat (ta'jil):** the conditions for paying early.

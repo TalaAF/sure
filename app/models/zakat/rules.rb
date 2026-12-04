@@ -8,6 +8,12 @@ module Zakat::Rules
   CASH_NISAB_GOLD_GRAMS = 85
   NISAB_GOLD_KARAT = 24
 
+  # An alternative benchmark only, not the official Palestinian cash nisab.
+  # Decision 1/94/4 states the silver nisab as 200 dirham; 595 g is the
+  # common gram conversion and has no documented source here yet.
+  SILVER_NISAB_GRAMS = 595
+  NISAB_BASES = %w[gold silver].freeze
+
   # Dar Al-Ifta Palestine, fatwa #889: a quarter of a tenth (2.5%) for each
   # year in which the conditions for Zakat were met.
   RATE = BigDecimal("0.025")

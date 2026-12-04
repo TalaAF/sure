@@ -2,18 +2,89 @@
 en:
   zakat:
     not_enabled: Turn on Zakat tracking in Preferences to use this page.
+    statuses:
+      zakatable: Zakatable
+      exempt: Exempt
+      needs_review: Needs review
+      unsupported: Not supported
+    reasons:
+      outside_mvp: Not supported yet
+      owned_by_someone_else: Owned by another member
+      shared_ownership: Shared ownership is not supported yet
+      ownership_unconfirmed: Confirm you are the sole owner
+      cash: Cash and savings
+      debt_rules_pending: Debt deduction details are still being verified
+      purpose_missing: Choose what it is held for
+      personal_residence: Personal residence
+      rental_property_value: Rental property value; income counts as cash
+      trade_goods: Held for resale
+      asset_kind_unknown: Only gold and silver are supported
+      held_for_savings: Held as savings
+      held_for_trading: Held for trading
+      personal_jewellery: Personal jewellery worn for adornment
     show:
       title: Zakat
       subtitle: Shafi'i school, with Palestinian Dar Al-Ifta rulings
       estimate_disclaimer: Zakat figures here are estimates based on your Sure records. They are not a fatwa or a confirmed obligation.
-      empty_title: Zakat estimates are coming soon
-      empty_description: Asset classification and the estimate breakdown will appear here in a later update.
-    metal_prices:
-      title: Gold and silver prices
-      subtitle: Per gram of pure metal (24K gold, fine silver) in %{currency}. The latest price on or before each date is used.
+      needs_review:
+        one: 1 account needs your review before it can be included.
+        other: "%{count} accounts need your review before they can be included."
+      other_title: "Not included (%{count})"
+    nisab_selector:
+      label: Nisab standard
+      bases:
+        gold: Gold (85 g)
+        silver: Silver (595 g)
+      hints:
+        gold: Official Palestinian cash nisab
+        silver: Alternative benchmark, not the official cash nisab
+    summary:
+      estimated_zakat: Estimated Zakat
+      estimated_zakat_pending: Shown once the calculation is ready.
+      nisab: Nisab
+      nisab_grams:
+        gold: "%{grams} g of 24K gold"
+        silver: "%{grams} g of fine silver (alternative)"
+      nisab_price_missing: add a price to see the value
+      hawl: Hawl
+      hawl_pending: Hawl tracking arrives with the calculation.
+    account_group:
+      titles:
+        cash: Cash and savings
+        gold: Gold
+        silver: Silver
+        property: Property
+        debts: Debts
+      empty:
+        cash: No cash or savings accounts yet.
+        gold: Track gold as an Other asset account, then add its weight and karat in Zakat details.
+        silver: Track silver as an Other asset account, then add its weight and purity in Zakat details.
+        property: No property accounts yet.
+        debts: No loans, credit cards or other liabilities.
+    account_row:
+      gold_detail: "%{karat}K · %{grams} g"
+      silver_detail: "%{purity}‰ · %{grams} g"
+      edit_details: Edit Zakat details for %{name}
+    breakdown:
+      title: Calculation breakdown
+      zakatable_assets: Zakatable assets
+      eligible_debts: Less eligible debts
+      net_wealth: Net zakatable wealth
+      nisab: Nisab (%{grams} g %{metal})
       metals:
-        gold: Gold (24K)
-        silver: Silver (fine)
+        gold: gold
+        silver: silver
+      estimated_zakat: Estimated Zakat (2.5%)
+      pending: The calculation will fill in these figures once it is ready.
+    metal_prices:
+      title: Metal prices
+      manage: Manage prices
+      subtitle: Per gram, in %{currency}.
+      metals:
+        gold: Gold
+        silver: Silver
+      karat: "%{karat}K"
+      fine_silver: Fine silver
       sources:
         provider: Market rate
         manual: Entered manually
@@ -22,14 +93,19 @@ en:
         one: "%{count} day old"
         other: "%{count} days old"
       missing: No price yet
-      add_title: Add a price
+  zakat_metal_prices:
+    index:
+      title: Metal prices
+      subtitle: Enter the price per gram of pure metal (24K gold, fine silver) in %{currency}. The latest price on or before each date is used.
+      metals:
+        gold: Gold (24K)
+        silver: Silver (fine)
       metal: Metal
       date: Date
       price_per_gram: Price per gram
       add: Add price
       manual_title: Prices you entered
       delete: Delete price
-  zakat_metal_prices:
     create:
       success: Price added
     destroy:

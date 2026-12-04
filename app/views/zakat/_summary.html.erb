@@ -1,0 +1,28 @@
+<%# locals: (overview:) %>
+<% nisab = overview.nisab %>
+<div class="grid grid-cols-1 @2xl:grid-cols-3 gap-4">
+  <%= render DS::Card.new do %>
+    <p class="text-sm text-secondary"><%= t(".estimated_zakat") %></p>
+    <p class="text-3xl font-medium text-subdued tabular-nums mt-1">—</p>
+    <p class="text-xs text-secondary mt-2"><%= t(".estimated_zakat_pending") %></p>
+  <% end %>
+
+  <%= render DS::Card.new(id: "zakat_nisab") do %>
+    <p class="text-sm text-secondary"><%= t(".nisab") %></p>
+    <% if nisab.value %>
+      <p class="text-3xl font-medium text-primary tabular-nums privacy-sensitive mt-1"><%= format_money(nisab.value) %></p>
+    <% else %>
+      <p class="text-3xl font-medium text-subdued tabular-nums mt-1">—</p>
+    <% end %>
+    <p class="text-xs text-secondary mt-2">
+      <%= t(".nisab_grams.#{nisab.basis}", grams: nisab.grams) %>
+      <% unless nisab.price %>· <%= t(".nisab_price_missing") %><% end %>
+    </p>
+  <% end %>
+
+  <%= render DS::Card.new do %>
+    <p class="text-sm text-secondary"><%= t(".hawl") %></p>
+    <p class="text-3xl font-medium text-subdued tabular-nums mt-1">—</p>
+    <p class="text-xs text-secondary mt-2"><%= t(".hawl_pending") %></p>
+  <% end %>
+</div>

@@ -1,0 +1,15 @@
+<%# locals: (overview:) %>
+<% nisab = overview.nisab %>
+<%= render DS::Card.new(id: "zakat_breakdown") do %>
+  <h2 class="text-sm font-medium text-primary mb-3"><%= t(".title") %></h2>
+  <dl class="space-y-2 text-sm">
+    <%= render DS::DetailRow.new(label: t(".zakatable_assets"), value: "—") %>
+    <%= render DS::DetailRow.new(label: t(".eligible_debts"), value: "—") %>
+    <%= render DS::DetailRow.new(label: t(".net_wealth"), value: "—") %>
+    <%= render DS::DetailRow.new(label: t(".nisab", grams: nisab.grams, metal: t(".metals.#{nisab.basis}"))) do |row| %>
+      <% row.with_value do %><span class="tabular-nums privacy-sensitive"><%= nisab.value ? format_money(nisab.value) : "—" %></span><% end %>
+    <% end %>
+    <%= render DS::DetailRow.new(label: t(".estimated_zakat"), value: "—") %>
+  </dl>
+  <p class="text-xs text-secondary mt-3"><%= t(".pending") %></p>
+<% end %>

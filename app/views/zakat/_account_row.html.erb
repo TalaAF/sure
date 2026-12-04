@@ -1,0 +1,37 @@
+<%# locals: (row:, overview:) %>
+<% account = row.account %>
+<% classification = row.classification %>
+<% profile = account.zakat_asset_profile %>
+<% metal_price = profile&.metal && overview.metal_prices[profile.metal] %>
+<div class="flex items-center justify-between gap-4 px-4 py-3" id="<%= dom_id(account, :zakat) %>">
+  <div class="min-w-0">
+    <%= link_to account.name, account_path(account), class: "block text-sm font-medium text-primary truncate hover:underline" %>
+    <p class="text-xs text-secondary">
+      <% if profile&.gold? && profile.karat %>
+        <%= t(".gold_detail", karat: profile.karat, grams: number_with_precision(profile.weight_grams, precision: 2, strip_insignificant_zeros: true)) %> ·
+      <% elsif profile&.silver? && profile.purity_permille %>
+        <%= t(".silver_detail", purity: profile.purity_permille, grams: number_with_precision(profile.weight_grams, precision: 2, strip_insignificant_zeros: true)) %> ·
+      <% end %>
+      <%= t("zakat.reasons.#{classification.reason}") %>
+    </p>
+  </div>
+
+  <div class="flex items-center gap-3 shrink-0">
+    <div class="text-right">
+      <% if profile&.metal %>
+        <% if metal_price && profile.pure_grams %>
+          <p class="text-sm text-primary tabular-nums privacy-sensitive"><%= format_money(metal_price.value_of(profile.pure_grams)) %></p>
+        <% else %>
+          <p class="text-sm text-subdued tabular-nums">—</p>
+        <% end %>
+      <% else %>
+        <p class="text-sm text-primary tabular-nums privacy-sensitive"><%= format_money(account.balance_money) %></p>
+      <% end %>
+      <%= zakat_status_pill(classification.status) %>
+    </div>
+    <% if ZakatAssetProfile.supported?(account) %>
+      <%= render DS::Link.new(variant: :icon, icon: "pencil-line", href: account_zakat_profile_path(account),
+                              frame: :modal, "aria-label": t(".edit_details", name: account.name)) %>
+    <% end %>
+  </div>
+</div>
