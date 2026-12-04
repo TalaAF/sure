@@ -1,0 +1,10 @@
+---
+en:
+  zakat:
+    not_enabled: Turn on Zakat tracking in Preferences to use this page.
+    show:
+      title: Zakat
+      subtitle: Shafi'i school, with Palestinian Dar Al-Ifta rulings
+      estimate_disclaimer: Zakat figures here are estimates based on your Sure records. They are not a fatwa or a confirmed obligation.
+      empty_title: Zakat estimates are coming soon
+      empty_description: Asset classification and the estimate breakdown will appear here in a later update.

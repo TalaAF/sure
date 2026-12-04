@@ -344,6 +344,27 @@
 <% end %>
 
 <% if preview_features_enabled? %>
+  <%= settings_section do %>
+    <%= form_with url: settings_preferences_path, method: :patch,
+          data: { controller: "auto-submit-form" } do |f| %>
+      <label for="user_zakat_enabled" class="flex cursor-pointer items-center gap-4 justify-between">
+        <div class="text-sm space-y-1">
+          <div class="flex items-center gap-2">
+            <p class="text-primary font-medium"><%= t(".zakat.title") %></p>
+            <%= render DS::Pill.new(label: t("shared.preview"), size: :sm) %>
+          </div>
+          <p class="text-secondary"><%= t(".zakat.description") %></p>
+        </div>
+        <%= render DS::Toggle.new(
+              id: "user_zakat_enabled",
+              name: "user[zakat_enabled]",
+              checked: @user.zakat_enabled?,
+              data: { auto_submit_form_target: "auto" }
+        ) %>
+      </label>
+    <% end %>
+  <% end %>
+
   <%= render "web_push" %>
   <%= render "push_notifications" %>
 <% end %>

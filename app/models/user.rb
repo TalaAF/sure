@@ -1050,6 +1050,12 @@ class User < ApplicationRecord
     preferences&.dig("cashflow_preview_enabled") == true
   end
 
+  # Zakat tracking is a per-user opt-in on top of preview features, so turning
+  # preview off hides it without clearing the user's choice.
+  def zakat_enabled?
+    preview_features_enabled? && preferences&.dig("zakat_enabled") == true
+  end
+
   private
     def apply_ui_layout_defaults
       self.ui_layout = (ui_layout.presence || self.class.default_ui_layout)

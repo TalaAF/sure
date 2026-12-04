@@ -139,6 +139,43 @@ class Settings::PreferencesControllerTest < ActionDispatch::IntegrationTest
     assert_select "[data-controller='web-push'] input[name='user[push_budget_warnings_enabled]']", count: 0
   end
 
+  test "zakat toggle is preview gated" do
+    get settings_preferences_url
+    assert_select "input[name='user[zakat_enabled]']", count: 0
+
+    user = users(:family_admin)
+    user.update!(preferences: user.preferences.merge("preview_features_enabled" => true))
+    get settings_preferences_url
+    assert_select "input[type=checkbox][name='user[zakat_enabled]']:not([checked])", count: 1
+    assert_match I18n.t("settings.preferences.show.zakat.title"), response.body
+  end
+
+  test "zakat is saved only for this user" do
+    user = users(:family_admin)
+    other = users(:family_member)
+    user.update!(preferences: user.preferences.merge("preview_features_enabled" => true))
+    other.update!(preferences: other.preferences.merge("preview_features_enabled" => true))
+
+    patch settings_preferences_url, params: { user: { zakat_enabled: "1" } }
+    assert_redirected_to settings_preferences_url
+    assert user.reload.zakat_enabled?
+    assert_not other.reload.zakat_enabled?
+
+    patch settings_preferences_url, params: { user: { zakat_enabled: "0" } }
+    assert_not user.reload.zakat_enabled?
+  end
+
+  test "zakat cannot be enabled without preview features" do
+    user = users(:family_admin)
+    user.update!(preferences: {})
+
+    patch settings_preferences_url, params: { user: { zakat_enabled: "1" } }
+
+    assert_redirected_to settings_preferences_url
+    assert_nil user.reload.preferences["zakat_enabled"]
+    assert_not user.zakat_enabled?
+  end
+
   test "budget warnings default off and are saved only for this user" do
     user = users(:family_admin)
     other = users(:family_member)

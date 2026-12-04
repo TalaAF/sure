@@ -176,6 +176,22 @@ module ApplicationHelper
     )
   end
 
+  # Zakat is a per-user opt-in on top of preview features, so the entry only
+  # appears once the user has switched it on in Settings → Preferences.
+  def zakat_nav_item
+    return nil unless Current.user&.zakat_enabled?
+
+    preview_gated_nav_item(
+      {
+        name: t("layouts.application.nav.zakat"),
+        path: zakat_path,
+        icon: "coins",
+        icon_custom: false,
+        active: page_active?(zakat_path)
+      }
+    )
+  end
+
   # Wrapper around I18n.l to support custom date formats
   def format_date(object, format = :default, options = {})
     date = object.to_date

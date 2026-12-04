@@ -1530,6 +1530,20 @@ class UserTest < ActiveSupport::TestCase
     assert_not @user.preview_features_enabled?, "truthy non-boolean should not enable"
   end
 
+  test "zakat_enabled? requires both preview features and the zakat opt-in" do
+    @user.update!(preferences: {})
+    assert_not @user.zakat_enabled?
+
+    @user.update!(preferences: { "preview_features_enabled" => true })
+    assert_not @user.zakat_enabled?
+
+    @user.update!(preferences: { "zakat_enabled" => true })
+    assert_not @user.zakat_enabled?, "zakat stays hidden without preview features"
+
+    @user.update!(preferences: { "preview_features_enabled" => true, "zakat_enabled" => true })
+    assert @user.zakat_enabled?
+  end
+
   # ActiveStorage attachment cleanup tests
   test "purging a user removes attached profile image" do
     user = users(:family_admin)
