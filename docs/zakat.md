@@ -13,6 +13,10 @@ The feature is in preview. Turn on preview features, then switch on **Zakat trac
 | `cash_nisab` | Supreme Fatwa Council of Palestine, decision 1/94/4, 2 Rajab 1415 AH / 22 December 1994, item 6, "نصاب زكاة المال". [darifta.ps #310](https://www.darifta.ps/majles/show.php?id=310) | Nisab for cash |
 | `continuous_nisab` | al-Nawawi, *al-Majmu' Sharh al-Muhadhdhab*, vol. 6, pp. 19–20 (Dar al-Fikr). [ablibrary.net](https://ablibrary.net/book_content/b/3952/19?lang=ar) | Nisab must hold for the whole hawl |
 | `rate` | Dar Al-Ifta Palestine, fatwa #889, "حكم زكاة مال تم العثور عليه لاحقًا". [darifta.ps](https://www.darifta.ps/fatawa/showfatwa.php?subfatwa=حكم+زكاة+مال+تم+العثور+عليه+لاحقًا) | The 2.5% rate |
+| `property` | Dar Al-Ifta Palestine, *Fatawa* vol. 6, pp. 66–67. [fatawa6.pdf](https://darifta.ps/press/fatawa6/fatawa6.pdf#page=66) | Residence, rental and resale property |
+| `gold` | Dar Al-Ifta Palestine, *Fatawa* vol. 6, p. 65. [fatawa6.pdf](https://darifta.ps/press/fatawa6/fatawa6.pdf#page=65) | Gold held for savings or trading |
+| `precious_metals` | *Israa* magazine, issue 159, p. 65. [159.pdf](https://www.darifta.ps/israamagazine/159/159.pdf#page=65) | Gold and silver held for savings or trading, as distinct from jewellery |
+| `jewellery_exemption` | Dar Al-Ifta Palestine, Zakah booklet, p. 40. [zaka.pdf](https://darifta.ps/press/zakah/zaka.pdf#page=40) | Personal jewellery exemption |
 | `debt_deduction` | Council of Fatwa, decision 2/95, 23 February 2012. [darifta.ps #189](https://www.darifta.ps/majles/show.php?id=189#page=1) | Deducting debts and annual installments |
 
 The source keys match `Zakat::Rules::SOURCES` in `app/models/zakat/rules.rb`.
@@ -57,11 +61,64 @@ The total of the annual installment is deducted from zakatable wealth. Debts tha
 
 The ruling does not define the exact boundaries of the installment period or how interest is treated. Those stay pending (see below), and Sure applies no debt deduction until they are settled.
 
+### Property
+
+From *Fatawa* vol. 6, pp. 66–67:
+
+- **Personal residence:** exempt.
+- **Rental property:** the property's value is exempt. Rental income you keep is assessed through the cash balances it is held in, so it is never counted twice.
+- **Property held for resale (trade goods):** zakatable, at its market value at the end of the hawl.
+
+### Gold and silver
+
+- Gold held for savings or trading is zakatable, subject to nisab and hawl (*Fatawa* vol. 6, p. 65).
+- Gold and silver held for savings or trading are zakatable, unlike qualifying personal jewellery (*Israa* 159, p. 65).
+- **Personal jewellery is exempt** when all three conditions hold (Zakah booklet, p. 40):
+  1. It is worn for permissible personal adornment.
+  2. It is within customary limits.
+  3. It is not kept as savings.
+
+  In Zakat details, choose "Personal use (jewellery worn for adornment)" only when all three hold. Otherwise choose "Savings".
+
 ### Lunar year: Umm al-Qura calendar
 
 A hawl is one Hijri year. For example, the hawl starting 13 Jumada al-Akhirah 1446 ends on 13 Jumada al-Akhirah 1447. Sure converts dates with the published **Umm al-Qura** month table for 1356–1500 AH (1937–2077), in `Zakat::HijriCalendar`. If the next year's month has only 29 days, an anniversary on day 30 moves to day 29.
 
 **Calculated dates may differ from officially observed Hijri dates.** The council follows unity of moon sightings (وحدة المطالع), as decision 1/94/4, item 1 states. A month announced by sighting can start a day before or after the Umm al-Qura table, so the dates Sure shows for the start and end of a hawl are estimates. Sure does not let you correct them by hand. If your hawl ends close to the end of a month, check the officially announced date.
+
+## How accounts are classified
+
+Each account gets one status in `Zakat::AssetClassifier`, and the estimate only adds up accounts marked zakatable:
+
+- **Zakatable:** counted toward the estimate under a documented rule.
+- **Exempt:** documented as not subject to Zakat.
+- **Needs review:** your Zakat details are incomplete, or the ruling that would decide the account is not documented yet.
+- **Unsupported:** outside the MVP. Sure makes no judgement either way.
+
+Unsupported is not the same as exempt.
+
+| Account | Status | Reason |
+|---|---|---|
+| Investment, crypto | Unsupported | Outside the MVP |
+| Owned by another member | Unsupported | Not your account |
+| Ownership marked shared | Unsupported | Shared ownership |
+| Ownership not confirmed | Needs review | Confirm sole ownership in Zakat details |
+| Cash account, sole owner | Zakatable | Money (`cash_nisab`) |
+| Loan, credit card, other liability | Needs review | Installment period and interest treatment pending (`debt_deduction`) |
+| Property without a purpose | Needs review | Purpose missing |
+| Property: personal residence | Exempt | Personal residence (`property`) |
+| Property: rental | Exempt | Property value; income counted as cash (`property`) |
+| Property: resale | Zakatable | Trade goods (`property`) |
+| Other asset that is not gold or silver | Needs review | No supported treatment |
+| Gold or silver without a purpose | Needs review | Purpose missing |
+| Gold held for savings or trading | Zakatable | `gold` |
+| Silver held for savings or trading | Zakatable | `precious_metals` |
+| Gold or silver as personal jewellery | Exempt | `jewellery_exemption` |
+| Vehicle | Unsupported | Its purpose is not tracked |
+
+Classification only decides the status. Valuation, nisab, hawl and the calculation are separate steps. For example, a zakatable resale property is only counted once its market value at the end of the hawl is known, and the rules for combining assets to reach the nisab are still pending.
+
+Acquisition dates are optional. Where a hawl assessment needs one, a missing date is reported as incomplete information.
 
 ## Differences between the Shafi'i school and the Palestinian rulings
 
@@ -76,9 +133,8 @@ A hawl is one Hijri year. For example, the hawl starting 13 Jumada al-Akhirah 14
 Sure does not implement these until a source is documented here:
 
 - **Debt deduction details:** the exact boundaries of the installment period, and whether interest within an installment is deducted. Decision 2/95 does not define either.
-- **Silver** nisab and purity rules.
-- **Personal jewellery:** whether gold or silver worn as jewellery is zakatable.
-- **Aggregation:** whether gold, silver and cash are combined to reach the nisab.
+- **Silver** nisab.
+- **Aggregation:** whether gold, silver, cash and trade goods are combined to reach the nisab.
 - **Trade goods,** including property bought for resale: their hawl and valuation conditions.
 - **Advance Zakat (ta'jil):** the conditions for paying early.
 

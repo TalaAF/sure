@@ -31,8 +31,22 @@ class AccountZakatProfilesController < ApplicationController
     end
 
     def profile_params
-      params.require(:zakat_asset_profile).permit(
+      attrs = params.require(:zakat_asset_profile).permit(
         :ownership, :purpose, :metal, :weight_grams, :karat, :purity_permille, :acquired_on
       )
+      clear_fields_for_other_metals(attrs)
+    end
+
+    # The form hides and stops submitting the fields of the metals that aren't
+    # selected, so values saved under a previous metal would otherwise linger
+    # and fail validation. Clear them when the metal is submitted.
+    def clear_fields_for_other_metals(attrs)
+      return attrs unless attrs.key?(:metal)
+
+      metal = attrs[:metal].presence
+      attrs[:weight_grams] = nil if metal.nil?
+      attrs[:karat] = nil unless metal == "gold"
+      attrs[:purity_permille] = nil unless metal == "silver"
+      attrs
     end
 end

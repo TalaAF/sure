@@ -13,17 +13,28 @@
       <% if @profile.purposes.any? %>
         <%= form.select :purpose,
               @profile.purposes.map { |value| [ t(".purposes.#{value}"), value ] },
-              { include_blank: t(".purposes.unspecified"), label: t(".purpose") } %>
+              { include_blank: t(".purposes.unspecified"), label: t(".purpose"),
+                help_text: (t(".purpose_help") if @profile.metal_supported?) } %>
         <%= form.date_field :acquired_on, label: t(".acquired_on"), max: Date.current %>
       <% end %>
 
       <% if @profile.metal_supported? %>
-        <%= form.select :metal,
-              ZakatAssetProfile::METALS.map { |value| [ t(".metals.#{value}"), value ] },
-              { include_blank: t(".metals.none"), label: t(".metal") } %>
-        <%= form.number_field :weight_grams, label: t(".weight_grams"), step: "0.0001", min: 0 %>
-        <%= form.number_field :karat, label: t(".karat"), help_text: t(".karat_help"), step: 1, min: 1, max: 24 %>
-        <%= form.number_field :purity_permille, label: t(".purity_permille"), help_text: t(".purity_permille_help"), step: 1, min: 1, max: 1000 %>
+        <%# Only the fields for the selected metal are shown and submitted. %>
+        <div class="space-y-4" data-controller="frequency-fields">
+          <%= form.select :metal,
+                ZakatAssetProfile::METALS.map { |value| [ t(".metals.#{value}"), value ] },
+                { include_blank: t(".metals.none"), label: t(".metal") },
+                { data: { frequency_fields_target: "preset", action: "change->frequency-fields#update" } } %>
+          <div data-frequency-fields-target="group" data-presets="gold,silver" class="<%= "hidden" unless @profile.metal %>">
+            <%= form.number_field :weight_grams, label: t(".weight_grams"), step: "0.0001", min: 0 %>
+          </div>
+          <div data-frequency-fields-target="group" data-presets="gold" class="<%= "hidden" unless @profile.gold? %>">
+            <%= form.number_field :karat, label: t(".karat"), step: 1, min: 1, max: 24 %>
+          </div>
+          <div data-frequency-fields-target="group" data-presets="silver" class="<%= "hidden" unless @profile.silver? %>">
+            <%= form.number_field :purity_permille, label: t(".purity_permille"), help_text: t(".purity_permille_help"), step: 1, min: 1, max: 1000 %>
+          </div>
+        </div>
       <% end %>
 
       <p class="text-xs text-secondary"><%= t(".disclaimer") %></p>

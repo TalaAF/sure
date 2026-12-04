@@ -21,6 +21,19 @@ module Zakat::Rules
     # If it drops below at any moment the hawl breaks, and a new hawl starts
     # once the nisab is complete again.
     continuous_nisab: "https://ablibrary.net/book_content/b/3952/19?lang=ar",
+    # Fatawa vol. 6, pp. 66-67: a personal residence is exempt; a rental's
+    # value is exempt and its kept income is assessed as cash; property held
+    # for resale is zakatable at market value at the end of the hawl.
+    property: "https://darifta.ps/press/fatawa6/fatawa6.pdf#page=66",
+    # Fatawa vol. 6, p. 65: gold held for savings or trading is zakatable,
+    # subject to nisab and hawl.
+    gold: "https://darifta.ps/press/fatawa6/fatawa6.pdf#page=65",
+    # Israa magazine 159, p. 65: gold and silver held for savings or trading
+    # are zakatable, unlike qualifying personal jewellery.
+    precious_metals: "https://www.darifta.ps/israamagazine/159/159.pdf#page=65",
+    # Zakah booklet, p. 40: jewellery is exempt when worn for permissible
+    # adornment, within customary limits, and not kept as savings.
+    jewellery_exemption: "https://darifta.ps/press/zakah/zaka.pdf#page=40",
     # Council decision 2/95 (23 Feb 2012): currently payable debts and the
     # annual installment are deducted before the nisab is assessed. Applied in
     # Task 7; the installment period and interest treatment are still pending.

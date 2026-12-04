@@ -55,6 +55,41 @@ class AccountZakatProfilesControllerTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_entity
   end
 
+  test "switching from gold to silver clears the stale karat" do
+    account = accounts(:other_asset)
+    account.create_zakat_asset_profile!(metal: "gold", weight_grams: 50, karat: 21)
+
+    # The hidden karat field is disabled, so the browser does not submit it.
+    patch account_zakat_profile_path(account), params: { zakat_asset_profile: {
+      metal: "silver", weight_grams: "500", purity_permille: "925"
+    } }
+
+    assert_redirected_to account_path(account)
+    profile = account.reload.zakat_asset_profile
+    assert_equal [ "silver", 500, nil, 925 ], [ profile.metal, profile.weight_grams, profile.karat, profile.purity_permille ]
+  end
+
+  test "removing the metal clears weight, karat and purity" do
+    account = accounts(:other_asset)
+    account.create_zakat_asset_profile!(metal: "gold", weight_grams: 50, karat: 21)
+
+    patch account_zakat_profile_path(account), params: { zakat_asset_profile: { metal: "" } }
+
+    assert_redirected_to account_path(account)
+    profile = account.reload.zakat_asset_profile
+    assert_equal [ nil, nil, nil ], [ profile.metal, profile.weight_grams, profile.karat ]
+  end
+
+  test "the form shows only the fields of the saved metal" do
+    account = accounts(:other_asset)
+    account.create_zakat_asset_profile!(metal: "silver", weight_grams: 500, purity_permille: 925)
+
+    get account_zakat_profile_path(account)
+
+    assert_select "[data-presets='silver']:not(.hidden) input[name='zakat_asset_profile[purity_permille]']"
+    assert_select "[data-presets='gold'].hidden input[name='zakat_asset_profile[karat]']"
+  end
+
   test "a member with full access to a shared account cannot declare its ownership" do
     enable_zakat(@member)
     sign_in @member

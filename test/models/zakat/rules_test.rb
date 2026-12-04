@@ -13,7 +13,8 @@ class Zakat::RulesTest < ActiveSupport::TestCase
   end
 
   test "every rule links to its documented source" do
-    assert_equal %i[rate cash_nisab continuous_nisab debt_deduction], Zakat::Rules::SOURCES.keys
+    assert_equal %i[rate cash_nisab continuous_nisab property gold precious_metals jewellery_exemption debt_deduction],
+                 Zakat::Rules::SOURCES.keys
     assert Zakat::Rules::SOURCES.values.all? { |url| url.start_with?("https://") }
   end
 end
