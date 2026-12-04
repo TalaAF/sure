@@ -1,0 +1,38 @@
+class AccountZakatProfilesController < ApplicationController
+  include ZakatGateable
+
+  before_action :set_account
+  before_action :set_profile
+
+  def show
+  end
+
+  def update
+    if @profile.update(profile_params)
+      redirect_to account_path(@account), notice: t(".success")
+    else
+      render :show, status: :unprocessable_entity
+    end
+  end
+
+  private
+    # Only the account's owner declares its Zakat details, and only for the
+    # account types that take part in the estimate.
+    def set_account
+      @account = Current.user.accessible_accounts.find(params[:account_id])
+
+      unless @account.owned_by?(Current.user) && ZakatAssetProfile.supported?(@account)
+        redirect_to account_path(@account), alert: t("account_zakat_profiles.not_allowed")
+      end
+    end
+
+    def set_profile
+      @profile = @account.zakat_asset_profile || @account.build_zakat_asset_profile
+    end
+
+    def profile_params
+      params.require(:zakat_asset_profile).permit(
+        :ownership, :purpose, :metal, :weight_grams, :karat, :purity_permille, :acquired_on
+      )
+    end
+end

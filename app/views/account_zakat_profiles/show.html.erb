@@ -1,0 +1,36 @@
+<%= render DS::Dialog.new do |dialog| %>
+  <% dialog.with_header(title: t(".title"), subtitle: @account.name) %>
+  <% dialog.with_body do %>
+    <%= styled_form_with model: @profile, url: account_zakat_profile_path(@account), method: :patch, class: "space-y-4" do |form| %>
+      <% if @profile.errors.any? %>
+        <%= render DS::Alert.new(message: @profile.errors.full_messages.to_sentence, variant: :error) %>
+      <% end %>
+
+      <%= form.select :ownership,
+            ZakatAssetProfile::OWNERSHIPS.map { |value| [ t(".ownerships.#{value}"), value ] },
+            { include_blank: t(".ownerships.unconfirmed"), label: t(".ownership") } %>
+
+      <% if @profile.purposes.any? %>
+        <%= form.select :purpose,
+              @profile.purposes.map { |value| [ t(".purposes.#{value}"), value ] },
+              { include_blank: t(".purposes.unspecified"), label: t(".purpose") } %>
+        <%= form.date_field :acquired_on, label: t(".acquired_on"), max: Date.current %>
+      <% end %>
+
+      <% if @profile.metal_supported? %>
+        <%= form.select :metal,
+              ZakatAssetProfile::METALS.map { |value| [ t(".metals.#{value}"), value ] },
+              { include_blank: t(".metals.none"), label: t(".metal") } %>
+        <%= form.number_field :weight_grams, label: t(".weight_grams"), step: "0.0001", min: 0 %>
+        <%= form.number_field :karat, label: t(".karat"), help_text: t(".karat_help"), step: 1, min: 1, max: 24 %>
+        <%= form.number_field :purity_permille, label: t(".purity_permille"), help_text: t(".purity_permille_help"), step: 1, min: 1, max: 1000 %>
+      <% end %>
+
+      <p class="text-xs text-secondary"><%= t(".disclaimer") %></p>
+
+      <div class="flex justify-end">
+        <%= render DS::Button.new(text: t(".save"), type: :submit, class: "md:w-auto w-full justify-center") %>
+      </div>
+    <% end %>
+  <% end %>
+<% end %>

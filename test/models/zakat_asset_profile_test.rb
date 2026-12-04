@@ -1,0 +1,76 @@
+require "test_helper"
+
+class ZakatAssetProfileTest < ActiveSupport::TestCase
+  test "ownership can be confirmed on cash and liability accounts" do
+    %i[depository credit_card loan other_liability].each do |name|
+      profile = ZakatAssetProfile.new(account: accounts(name), ownership: "sole")
+      assert profile.valid?, "#{name}: #{profile.errors.full_messages.to_sentence}"
+    end
+  end
+
+  test "ownership left blank means unconfirmed" do
+    profile = ZakatAssetProfile.new(account: accounts(:depository), ownership: "")
+
+    assert profile.valid?
+    assert_nil profile.ownership
+  end
+
+  test "investment, crypto and vehicle accounts are not supported" do
+    %i[investment crypto vehicle].each do |name|
+      profile = ZakatAssetProfile.new(account: accounts(name), ownership: "sole")
+      assert_not profile.valid?, name.to_s
+      assert profile.errors.of_kind?(:account, :unsupported)
+    end
+  end
+
+  test "purpose must fit the account type" do
+    assert ZakatAssetProfile.new(account: accounts(:property), purpose: "rental").valid?
+    assert_not ZakatAssetProfile.new(account: accounts(:property), purpose: "savings").valid?
+    assert ZakatAssetProfile.new(account: accounts(:other_asset), purpose: "savings").valid?
+    assert_not ZakatAssetProfile.new(account: accounts(:depository), purpose: "savings").valid?
+  end
+
+  test "gold needs weight and karat, and no silver purity" do
+    profile = ZakatAssetProfile.new(account: accounts(:other_asset), metal: "gold", weight_grams: 20, karat: 21,
+                                    purpose: "savings", acquired_on: Date.new(2024, 1, 1))
+    assert profile.valid?
+
+    profile.purity_permille = 925
+    assert_not profile.valid?
+    assert profile.errors.of_kind?(:purity_permille, :present)
+
+    profile.purity_permille = nil
+    profile.karat = 25
+    assert_not profile.valid?
+
+    profile.karat = 21
+    profile.weight_grams = nil
+    assert_not profile.valid?
+  end
+
+  test "silver needs weight and purity, and no karat" do
+    profile = ZakatAssetProfile.new(account: accounts(:other_asset), metal: "silver", weight_grams: 500, purity_permille: 925)
+    assert profile.valid?
+
+    profile.karat = 21
+    assert_not profile.valid?
+    assert profile.errors.of_kind?(:karat, :present)
+
+    profile.karat = nil
+    profile.purity_permille = 1001
+    assert_not profile.valid?
+  end
+
+  test "metal details are rejected outside other asset accounts" do
+    profile = ZakatAssetProfile.new(account: accounts(:property), metal: "gold", weight_grams: 10, karat: 24)
+
+    assert_not profile.valid?
+    assert profile.errors.of_kind?(:metal, :present)
+  end
+
+  test "weight without a metal and future acquisition dates are rejected" do
+    assert_not ZakatAssetProfile.new(account: accounts(:other_asset), weight_grams: 10).valid?
+    assert_not ZakatAssetProfile.new(account: accounts(:property), acquired_on: Date.current + 1).valid?
+    assert_not ZakatAssetProfile.new(account: accounts(:depository), acquired_on: Date.current).valid?
+  end
+end

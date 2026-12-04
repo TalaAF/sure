@@ -1,0 +1,18 @@
+---
+en:
+  activerecord:
+    attributes:
+      zakat_asset_profile:
+        acquired_on: Acquisition date
+        karat: Karat
+        metal: Precious metal
+        ownership: Ownership
+        purity_permille: Purity
+        purpose: Purpose
+        weight_grams: Weight
+    errors:
+      models:
+        zakat_asset_profile:
+          attributes:
+            account:
+              unsupported: does not support Zakat details

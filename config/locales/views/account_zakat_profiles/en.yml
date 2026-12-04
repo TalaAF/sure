@@ -1,0 +1,35 @@
+---
+en:
+  account_zakat_profiles:
+    not_allowed: Only the owner can set Zakat details, and only for cash, property, other asset and liability accounts.
+    show:
+      title: Zakat details
+      ownership: Ownership
+      ownerships:
+        unconfirmed: Not confirmed
+        sole: I am the sole owner
+        shared: Shared with others
+      purpose: Held for
+      purposes:
+        unspecified: Not specified
+        personal_residence: Personal residence
+        rental: Rental
+        resale: Resale
+        personal_use: Personal use or jewellery
+        savings: Savings
+        trading: Trading
+      acquired_on: Acquired on
+      metal: Precious metal
+      metals:
+        none: None
+        gold: Gold
+        silver: Silver
+      weight_grams: Weight (grams)
+      karat: Karat
+      karat_help: Gold only, 1 to 24
+      purity_permille: Purity (per mille)
+      purity_permille_help: Silver only, for example 925 for sterling silver
+      disclaimer: These details are used to estimate Zakat. An account counts only after you confirm you are its sole owner.
+      save: Save
+    update:
+      success: Zakat details saved

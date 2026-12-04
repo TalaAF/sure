@@ -1,0 +1,104 @@
+require "test_helper"
+
+class AccountZakatProfilesControllerTest < ActionDispatch::IntegrationTest
+  setup do
+    @owner = users(:family_admin)
+    @member = users(:family_member)
+    enable_zakat(@owner)
+    sign_in @owner
+  end
+
+  test "owner sees the form and confirms sole ownership of a cash account" do
+    account = accounts(:depository)
+
+    get account_zakat_profile_path(account)
+    assert_response :success
+    assert_select "select[name='zakat_asset_profile[ownership]']"
+    assert_select "select[name='zakat_asset_profile[metal]']", count: 0
+
+    patch account_zakat_profile_path(account), params: { zakat_asset_profile: { ownership: "sole" } }
+
+    assert_redirected_to account_path(account)
+    assert_equal "sole", account.reload.zakat_asset_profile.ownership
+  end
+
+  test "owner records gold held as savings on an other asset account" do
+    account = accounts(:other_asset)
+
+    patch account_zakat_profile_path(account), params: { zakat_asset_profile: {
+      ownership: "sole", purpose: "savings", metal: "gold", weight_grams: "50", karat: "21", acquired_on: "2024-01-15"
+    } }
+
+    assert_redirected_to account_path(account)
+    profile = account.reload.zakat_asset_profile
+    assert_equal [ "gold", 50, 21, Date.new(2024, 1, 15) ], [ profile.metal, profile.weight_grams, profile.karat, profile.acquired_on ]
+  end
+
+  test "updating an existing profile keeps a single row" do
+    account = accounts(:depository)
+    account.create_zakat_asset_profile!(ownership: "sole")
+
+    assert_no_difference "ZakatAssetProfile.count" do
+      patch account_zakat_profile_path(account), params: { zakat_asset_profile: { ownership: "shared" } }
+    end
+    assert_equal "shared", account.reload.zakat_asset_profile.ownership
+  end
+
+  test "invalid combinations are rejected and nothing is saved" do
+    account = accounts(:other_asset)
+
+    assert_no_difference "ZakatAssetProfile.count" do
+      patch account_zakat_profile_path(account), params: { zakat_asset_profile: {
+        metal: "silver", weight_grams: "100", karat: "21"
+      } }
+    end
+    assert_response :unprocessable_entity
+  end
+
+  test "a member with full access to a shared account cannot declare its ownership" do
+    enable_zakat(@member)
+    sign_in @member
+    account = accounts(:depository)
+
+    get account_zakat_profile_path(account)
+    assert_redirected_to account_path(account)
+
+    patch account_zakat_profile_path(account), params: { zakat_asset_profile: { ownership: "sole" } }
+    assert_redirected_to account_path(account)
+    assert_nil account.reload.zakat_asset_profile
+  end
+
+  test "unsupported account types are refused" do
+    account = accounts(:investment)
+
+    patch account_zakat_profile_path(account), params: { zakat_asset_profile: { ownership: "sole" } }
+
+    assert_redirected_to account_path(account)
+    assert_nil account.reload.zakat_asset_profile
+  end
+
+  test "requires the user's zakat opt-in" do
+    @owner.update!(preferences: @owner.preferences.merge("zakat_enabled" => false))
+
+    patch account_zakat_profile_path(accounts(:depository)), params: { zakat_asset_profile: { ownership: "sole" } }
+
+    assert_redirected_to settings_preferences_path
+    assert_nil accounts(:depository).reload.zakat_asset_profile
+  end
+
+  test "account menu links to zakat details only for the owner with zakat enabled" do
+    account = accounts(:depository)
+
+    get account_path(account)
+    assert_select "a[href='#{account_zakat_profile_path(account)}']"
+
+    @owner.update!(preferences: @owner.preferences.merge("zakat_enabled" => false))
+    get account_path(account)
+    assert_select "a[href='#{account_zakat_profile_path(account)}']", count: 0
+  end
+
+  private
+    def enable_zakat(user)
+      user.update!(preferences: user.preferences.merge("preview_features_enabled" => true, "zakat_enabled" => true))
+    end
+end

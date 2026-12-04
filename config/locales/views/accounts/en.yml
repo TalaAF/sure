@@ -202,6 +202,7 @@ en:
           unreconciled: Mark all as unreconciled
         sharing: Sharing
         statements: Statements
+        zakat_profile: Zakat details
         exclude_from_reports: Exclude from all reports
         include_in_reports: Include in reports
     update:
