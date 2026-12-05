@@ -21,7 +21,7 @@ module ZakatHelper
 
   # Why the estimate is incomplete, as one message.
   def zakat_incomplete_message(overview)
-    gap = overview.calculation.gap
+    gap = overview.calculation.relevant_gap
 
     overview.incomplete_reasons.map do |reason|
       if reason == :missing_data

@@ -38,7 +38,13 @@
                     <% end %>
                   <% end %>
                   <p class="text-xs text-secondary">
-                    <%= payment.linked_expense? ? t(".linked_expense", name: payment.entry.name, account: payment.entry.account.name) : t(".record_only") %>
+                    <% if (entry = payment.visible_linked_entry(Current.user)) %>
+                      <%= t(".linked_expense", name: entry.name, account: entry.account.name) %>
+                    <% elsif payment.linked_expense? %>
+                      <%= t(".linked_expense_unavailable") %>
+                    <% else %>
+                      <%= t(".record_only") %>
+                    <% end %>
                     <% if payment.note.present? %>· <%= payment.note %><% end %>
                   </p>
                 <% end %>
@@ -49,13 +55,14 @@
           <%= render DS::Disclosure.new(title: t(".add_payment")) do %>
             <%= styled_form_with scope: :zakat_payment, url: zakat_assessment_payments_path(assessment), method: :post,
                                  class: "space-y-3", data: { controller: "frequency-fields" } do |form| %>
+              <%= hidden_field_tag :payment_id, SecureRandom.uuid, id: nil %>
               <%= form.select :kind, [ [ t(".kinds.record_only"), "record_only" ], [ t(".kinds.linked_expense"), "linked_expense" ] ],
                               { label: t(".kind") },
                               { name: "kind", data: { frequency_fields_target: "preset", action: "change->frequency-fields#update" } } %>
 
               <div data-frequency-fields-target="group" data-presets="record_only" class="space-y-3">
                 <p class="text-xs text-secondary"><%= t(".record_only_help") %></p>
-                <%= form.number_field :amount, label: t(".amount", currency: assessment.currency), step: "0.01", min: 0, required: true %>
+                <%= form.number_field :amount, label: t(".amount", currency: assessment.currency), step: assessment.zakat_due_money.currency.step, min: 0, required: true %>
                 <%= form.date_field :paid_on, label: t(".paid_on"), value: Date.current, max: Date.current, required: true %>
               </div>
 

@@ -13,7 +13,7 @@
       <dl class="space-y-1">
         <% breakdown.cash.each do |line| %>
           <%= render DS::DetailRow.new(label: line.account.name, value_class: money_class,
-                                       value: line.value ? format_money(line.value) : t(".no_exchange_rate")) %>
+                                       value: line.value ? format_money(line.value) : t(line.balance_missing ? ".no_balance" : ".no_exchange_rate")) %>
         <% end %>
       </dl>
     </div>
@@ -25,7 +25,7 @@
       <dl class="space-y-1">
         <% breakdown.property.each do |line| %>
           <%= render DS::DetailRow.new(label: line.account.name, value_class: money_class,
-                                       value: line.value ? format_money(line.value) : t(".no_exchange_rate")) %>
+                                       value: line.value ? format_money(line.value) : t(line.balance_missing ? ".no_balance" : ".no_exchange_rate")) %>
           <p class="text-xs text-secondary">
             <%= line.valued_on ? t(".valued_on", date: format_date(line.valued_on)) : t(".no_valuation") %>
           </p>
@@ -66,9 +66,9 @@
       <dl class="space-y-1">
         <% breakdown.debts.each do |line| %>
           <%= render DS::DetailRow.new(label: line.account.name, value_class: money_class,
-                                       value: line.deducted ? "−#{format_money(line.deducted)}" : t(".no_exchange_rate")) %>
+                                       value: line.deducted ? "−#{format_money(line.deducted)}" : t(line.balance ? ".no_exchange_rate" : ".no_balance")) %>
           <p class="text-xs text-secondary">
-            <%= t(".debt_choice.#{line.choice}", balance: format_money(line.balance)) %>
+            <%= t(".debt_choice.#{line.choice}", balance: format_money(line.balance)) if line.balance %>
           </p>
         <% end %>
       </dl>
@@ -76,16 +76,18 @@
   <% end %>
 
   <dl class="space-y-1 border-t border-primary pt-3">
-    <%= render DS::DetailRow.new(label: t(".assets_total"), value: format_money(breakdown.assets_total), value_class: money_class) %>
-    <%= render DS::DetailRow.new(label: t(".debts_total"), value: "−#{format_money(breakdown.debts_total)}", value_class: money_class) %>
-    <%= render DS::DetailRow.new(label: t(".net"), value: format_money(breakdown.net), value_class: "#{money_class} font-medium") %>
+    <% if breakdown.complete? %>
+      <%= render DS::DetailRow.new(label: t(".assets_total"), value: format_money(breakdown.assets_total), value_class: money_class) %>
+      <%= render DS::DetailRow.new(label: t(".debts_total"), value: "−#{format_money(breakdown.debts_total)}", value_class: money_class) %>
+      <%= render DS::DetailRow.new(label: t(".net"), value: format_money(breakdown.net), value_class: "#{money_class} font-medium") %>
+    <% end %>
     <%= render DS::DetailRow.new(label: t(".nisab", grams: breakdown.calculation.nisab_grams, metal: t(".nisab_metals.#{breakdown.calculation.nisab_basis}")),
                                  value: breakdown.nisab ? format_money(breakdown.nisab) : t(".no_price"), value_class: money_class) %>
     <% if breakdown.nisab_price %>
       <p class="text-xs text-secondary"><%= t(".per_gram", price: format_money(breakdown.nisab_price.per_gram)) %> (<%= zakat_price_source(breakdown.nisab_price) %>)</p>
     <% end %>
     <%= render DS::DetailRow.new(label: t(".zakat", rate: number_to_percentage(Zakat::Rules::RATE * 100, precision: 1)),
-                                 value: breakdown.zakat ? format_money(breakdown.zakat) : t(breakdown.complete? ? ".below_nisab" : ".cannot_determine"),
+                                 value: breakdown.zakat ? format_money(breakdown.zakat) : t(breakdown.complete? && breakdown.nisab ? ".below_nisab" : ".cannot_determine"),
                                  value_class: "#{money_class} font-medium") %>
   </dl>
 

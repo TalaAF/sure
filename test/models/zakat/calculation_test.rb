@@ -24,8 +24,8 @@ class Zakat::CalculationTest < ActiveSupport::TestCase
     assert_equal Money.new(300, "USD"), hawl.zakat
     assert_equal Money.new(8_500, "USD"), hawl.nisab
     assert_equal [ :market, @completion ], [ hawl.price.source, hawl.price.date ]
-    assert_not hawl.may_have_started_earlier
-    assert_nil calculation.gap
+    assert hawl.may_have_started_earlier
+    assert_nil calculation.relevant_gap
     # The next hawl starts on the completion date.
     assert_equal @completion, calculation.current_hawl.start_date
   end
@@ -138,7 +138,7 @@ class Zakat::CalculationTest < ActiveSupport::TestCase
   test "cash and resale property are added together to reach the nisab" do
     balance(@start, 5_000)
     property = @family.accounts.create!(name: "Plot", owner: @user, balance: 0, currency: "USD", accountable: Property.new)
-    property.balances.create!(date: @start, balance: 4_000, start_non_cash_balance: 4_000, currency: "USD")
+    property.entries.create!(date: @start, name: "Valuation", amount: 4_000, currency: "USD", entryable: Valuation.new)
 
     result = calculation(accounts: [ @account, property ])
 
@@ -184,6 +184,65 @@ class Zakat::CalculationTest < ActiveSupport::TestCase
     confirm_start(@start)
 
     assert_equal [ @start + 101, false ], [ calculation.current_hawl.start_date, calculation.current_hawl.start_confirmed ]
+  end
+
+  test "hawl dates stay fixed as the lookback moves, with consecutive annual hawls from the first priced day" do
+    first = Zakat::HijriCalendar.add_years(@as_of, -3) - 50
+    ends = [ 1, 2, 3 ].map { |years| Zakat::HijriCalendar.add_years(first, years) }
+    market_prices(first..@as_of + 40, 100)
+    balance(first - 10, 10_000)
+
+    results = [ @as_of, @as_of + 1, @as_of + 30 ].map do |as_of|
+      result = Zakat::Calculation.new(user: @user, accounts: [ @account ], as_of: as_of)
+      [ result.completed_hawls.map { |hawl| [ hawl.start_date, hawl.end_date, hawl.zakat ] }, result.current_hawl.start_date ]
+    end
+
+    periods = [ first, *ends ].each_cons(2).map { |start, finish| [ start, finish, Money.new(250, "USD") ] }
+    expected = [ periods, ends.last ]
+    assert_equal [ expected ] * 3, results
+  end
+
+  test "with a recorded hawl, the next day lists no new hawl and the recorded one still matches" do
+    first = Zakat::HijriCalendar.add_years(@as_of, -3) - 50
+    market_prices(first..@as_of + 1, 100)
+    balance(first - 10, 10_000)
+    recorded = ZakatAssessment.record!(user: @user, hawl: calculation.latest_hawl)
+
+    overview = Zakat::Overview.new(user: @user, as_of: @as_of + 1)
+    overview.stubs(:calculation).returns(Zakat::Calculation.new(user: @user, accounts: [ @account ], as_of: @as_of + 1))
+
+    assert_equal recorded.hawl_end_date, overview.hawl_for(recorded).end_date
+    unrecorded = overview.unrecorded_hawls
+    assert_equal 2, unrecorded.size
+    assert_equal recorded.hawl_start_date, unrecorded.first.end_date
+    assert unrecorded.none? { |hawl| overview.overlapping_assessment(hawl) }
+  end
+
+  test "an old confirmed start date is never reused for a hawl that starts after a known drop below the nisab" do
+    balance(@start, 10_000)
+    balance(@start + 100, 1_000) # known below on +100..+103 (the +100 price covers three days)
+    ExchangeRate.where(from_currency: "XAU", date: (@start + 101)..(@start + 110)).delete_all # +104..+110: no data
+    balance(@start + 111, 10_000)
+
+    confirm_start(@start + 50)
+    current = calculation.current_hawl
+    assert_equal [ @start + 111, false, true ], [ current.start_date, current.start_confirmed, current.may_have_started_earlier ]
+    assert_equal (@start + 104)..(@start + 110), calculation.confirmable_start_range
+    assert_not calculation.confirmable_start?(@start + 103)
+
+    confirm_start(@start + 105)
+    assert_equal [ @start + 105, true ], [ calculation.current_hawl.start_date, calculation.current_hawl.start_confirmed ]
+  end
+
+  test "only gaps in the running hawl, or today, make the estimate incomplete" do
+    balance(@start - 800, 10_000)
+    ExchangeRate.where(from_currency: "XAU").where(date: ...(@as_of - 28)).delete_all
+
+    assert calculation.gap # before the running hawl started
+    assert_nil calculation.relevant_gap
+
+    ExchangeRate.where(from_currency: "XAU", date: (@as_of - 10)..(@as_of - 5)).delete_all
+    assert_equal [ @as_of - 5, :price ], [ calculation.relevant_gap.date, calculation.relevant_gap.reason ]
   end
 
   test "each day uses its own price: a later price never applies to an earlier day" do
@@ -233,6 +292,40 @@ class Zakat::CalculationTest < ActiveSupport::TestCase
 
     assert_equal [ @as_of, :exchange_rate ], [ result.gap.date, result.gap.reason ]
     assert result.today_unknown?
+  end
+
+  test "known zero wealth before the first priced day still limits a confirmed start" do
+    first = Zakat::HijriCalendar.add_years(@as_of, -3)
+    market_prices(first..@as_of, 100)
+    balance(first - 5, 0)
+    balance(first - 1, 10_000)
+    confirm_start(first - 10)
+
+    hawl = calculation.completed_hawls.first
+
+    assert_equal first, hawl.start_date
+    assert_not hawl.start_confirmed
+  end
+
+  test "a future-only FX rate does not make the completion day assessable" do
+    balance(@start, 10_000)
+    other = cash_account(currency: "CHF")
+    other.balances.create!(date: @completion, balance: 10, start_cash_balance: 10, currency: "CHF")
+    ExchangeRate.create!(from_currency: "CHF", to_currency: "USD", date: @completion + 1, rate: 2)
+
+    result = calculation(accounts: [ @account, other ])
+
+    assert_nil result.latest_hawl.zakat
+    assert_equal @completion, result.latest_hawl.first_unverified_on
+    assert_equal Money.new(10_020, "USD"), result.current_hawl.total
+  end
+
+  test "an out-of-calendar confirmation is ignored" do
+    balance(@start, 10_000)
+    confirm_start(Date.new(1000, 1, 1))
+
+    assert_equal @start, calculation.latest_hawl.start_date
+    assert_not calculation.latest_hawl.start_confirmed
   end
 
   test "overdrawn accounts count as zero" do

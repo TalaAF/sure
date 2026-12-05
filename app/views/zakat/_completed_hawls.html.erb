@@ -5,7 +5,7 @@
     <% if hawls.any? %>
       <% hawls.each do |hawl| %>
         <% breakdown = overview.breakdown(hawl.end_date) %>
-        <div class="px-4 py-3 space-y-2" id="zakat_hawl_<%= hawl.end_date.iso8601 %>">
+        <div class="px-4 py-3 space-y-2" id="zakat_hawl_<%= hawl.end_date.iso8601 %><%= "_#{hawl.start_date.iso8601}" if overview.period_changed?(hawl) %>">
           <div class="flex items-start justify-between gap-4">
             <div>
               <p class="text-sm font-medium text-primary"><%= t(".completed_on", date: zakat_date(hawl.end_date)) %></p>
@@ -25,6 +25,8 @@
               <% if hawl.assessable? %>
                 <p class="text-sm font-medium text-primary tabular-nums privacy-sensitive"><%= format_money(hawl.zakat) %></p>
                 <p class="text-xs text-secondary"><%= t(".estimated_due") %></p>
+              <% elsif overview.period_changed?(hawl) %>
+                <p class="text-xs text-warning"><%= t(".period_changed") %></p>
               <% else %>
                 <p class="text-sm text-subdued">—</p>
                 <p class="text-xs text-warning"><%= t(".completion_day_missing_data") %></p>
@@ -33,11 +35,16 @@
           </div>
 
           <%= render DS::Disclosure.new(title: t(".review")) do %>
-            <%= render "zakat/breakdown", breakdown: breakdown, completed: true %>
+            <%= render "zakat/breakdown", breakdown: breakdown, completed: true unless overview.period_changed?(hawl) %>
 
-            <% if hawl.assessable? %>
+            <% if (recorded = overview.overlapping_assessment(hawl)) %>
+              <p class="mt-4 text-xs text-warning"><%= t(".overlaps", date: format_date(recorded.hawl_end_date)) %></p>
+            <% elsif hawl.assessable? %>
               <%= form_with url: zakat_assessments_path, method: :post, class: "mt-4 space-y-2" do %>
                 <%= hidden_field_tag :hawl_end_date, hawl.end_date.iso8601, id: nil %>
+                <%= hidden_field_tag :hawl_start_date, hawl.start_date.iso8601, id: nil %>
+                <%= hidden_field_tag :reviewed_amount, hawl.zakat.amount.to_s("F"), id: nil %>
+                <%= hidden_field_tag :reviewed_currency, hawl.zakat.currency.iso_code, id: nil %>
                 <% overview.required_confirmations(hawl).each do |confirmation| %>
                   <label class="flex items-start gap-2 text-sm text-primary">
                     <%= check_box_tag confirmation, "1", false, id: nil, required: true, class: "checkbox checkbox--light mt-0.5" %>
@@ -52,7 +59,7 @@
         </div>
       <% end %>
     <% else %>
-      <p class="px-4 py-3 text-sm text-secondary"><%= t(".none", years: Zakat::Calculation::LOOKBACK_YEARS) %></p>
+      <p class="px-4 py-3 text-sm text-secondary"><%= t(".none") %></p>
     <% end %>
   <% end %>
 </div>

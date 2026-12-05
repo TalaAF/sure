@@ -4,7 +4,7 @@
 #
 # The free plan serves only the last 30 days, so the first run (and a run
 # after a long outage) fetches at most that window; earlier days stay without
-# a price. Later runs fetch only the days since the latest stored price: two
+# a price. Later runs fetch from the first missing date in that window: two
 # requests a day, one per metal. A date's price is final from 00:05 GMT the
 # next day, so imports stop at yesterday.
 #
@@ -44,9 +44,11 @@ class Zakat::MetalPriceImporter
     end
 
     def import_prices
-      latest = CODES.map { |code| ExchangeRate.where(from_currency: code, to_currency: "USD").maximum(:date) }
-      start_date = latest.any?(&:nil?) ? earliest_date : [ latest.min + 1, earliest_date ].max
-      return if start_date > end_date
+      window = earliest_date..end_date
+      stored = ExchangeRate.where(from_currency: CODES, to_currency: "USD", date: window)
+        .pluck(:from_currency, :date).to_set
+      start_date = window.find { |date| CODES.any? { |code| !stored.include?([ code, date ]) } }
+      return unless start_date
 
       response = provider.fetch_daily_prices(start_date: start_date, end_date: end_date)
       return report_failure(response.error, start_date) unless response.success?
@@ -73,6 +75,7 @@ class Zakat::MetalPriceImporter
       Rails.logger.warn(message)
       DebugLogEntry.capture(category: "zakat_metal_prices", level: "warn", message: message,
                             source: self.class.name, provider: provider,
-                            metadata: { start_date: start_date.to_s, end_date: end_date.to_s })
+                            metadata: { start_date: start_date.to_s, end_date: end_date.to_s,
+                                        error_class: error&.class&.name, failure_code: error.try(:failure_code) }.compact)
     end
 end

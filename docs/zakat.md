@@ -130,7 +130,7 @@ The price card on the Zakat page shows the most recent price, marked stale when 
 - History is served for the last 30 days only (error 209). The first run therefore fetches the last 29 days up to yesterday, and so does a run after an outage longer than that. Older days are never filled in.
 - A timeframe request takes one currency only (error 412). Gold and silver are fetched in separate requests, in USD.
 
-Later runs fetch only the days since the latest stored price, so each day costs two requests (about 60 a month, within the free plan's 100). Stored prices are kept, so history builds up day by day. The job also imports Sure's USD exchange rate into each Zakat user's currency for the same 29 days, through Sure's configured exchange-rate provider; days already stored are skipped. Failed imports are logged to the debug log (with the API's `statusCode` and `message`); there are no retries.
+Each run checks for dates missing either metal in the 29-day window. It requests both metals from the first missing date through yesterday, using at most two requests per run (up to 62 for a 31-day month). Stored prices are kept, so history builds up day by day. The job also imports Sure's USD exchange rate into each Zakat user's currency for the same 29 days, through Sure's configured exchange-rate provider; days already stored are skipped. Failed imports are logged to the debug log with the failed request's metal, the HTTP status and the API's error code and message (never the API key); there are no retries.
 
 **Setup.** Set `METALPRICE_API_KEY` (a free key from metalpriceapi.com). Without it, no market prices are imported and only local prices you enter are used. For a family currency other than USD, Sure's exchange-rate provider must also be configured. **The free plan is for non-commercial use only and requires attribution**, which the Zakat page shows. A commercial deployment needs a paid plan.
 
@@ -143,31 +143,31 @@ Later runs fetch only the days since the latest stored price, so each day costs 
 `Zakat::Calculation` runs each time the page opens, from your current records:
 
 1. **Net zakatable wealth each day** is:
-   - zakatable cash and savings accounts, and property held for resale, at their balance that day, converted to the family currency with that day's stored exchange rate (overdrawn accounts count as zero), **plus**
+   - zakatable cash and savings accounts, and property held for resale, at their latest dated balance or property valuation on or before that day, converted using the latest stored exchange rate on or before the calculation date (overdrawn accounts count as zero), **plus**
    - zakatable gold and silver at pure weight × that day's price, from each item's acquisition date, **minus**
    - the debts you chose to deduct.
 
    Cash, metals and resale property are **added together** to reach the nisab. This is the method Sure uses; it is a product choice for this version, not a sourced ruling (see "Pending verification").
-2. **Lookback.** It scans every day of the last two Hijri years.
-3. **Account lifetime.** An account counts from its first recorded balance until the day it is disabled. Disabled accounts keep their history; accounts being deleted are left out.
+2. **Scan history.** The scan starts two Hijri years back or one year before the first stored Nisab price, whichever is earlier. The extra history lets Sure check confirmed starts against known below-Nisab days. It lists all completed Hawls it can reconstruct. Advancing the date with the same history leaves their dates stable.
+3. **Account lifetime.** A dated balance, valuation or entry can establish that an account was being tracked before it was added to Sure. A tracked account lacking a usable value creates a gap. From the day an account is disabled it stops counting, and its prior contributions remain in the history.
 4. **Nisab each day.** Each day's net is compared with that day's nisab (85 g of gold, or 595 g of silver if chosen), priced as described above.
 5. **Hawl.** A hawl starts on the first day the net is at or above the nisab. If the net is **known** to be below the nisab on any day, the hawl resets and restarts when the nisab is reached again. A hawl completes one Hijri year after it started.
 6. **Zakat.** For each completed hawl, the estimate is 2.5% of the net on the completion day. A new hawl starts on that day. For a hawl in progress, the page shows an **ongoing estimate**: 2.5% of today's net, which is not due until the hawl completes.
 
-**Missing data.** A day Sure cannot value is a **gap**: a held metal with no price, a balance with no exchange rate, or wealth with no nisab price for that day. Sure does not guess a value and never counts missing data as zero. A gap is **not** a drop below the nisab: it means continuity cannot be verified that day.
+**Missing data.** A day Sure cannot value is a **gap**: a missing account balance or property valuation, a held metal with no price, a balance with no historical exchange rate, or wealth with no Nisab price for that day. Sure does not guess a value and never counts missing data as zero. A gap is **not** a drop below the nisab: it means continuity cannot be verified that day.
 
 - A hawl that is running carries on through a gap, and is marked **continuity unverified** with the number of days and the first one. To record such a hawl you must confirm that your wealth stayed at or above the nisab on those days.
 - A gap never starts a hawl. A hawl that starts on the first day with data is marked as possibly having started earlier.
-- If the completion day itself is a gap, the hawl has no amount. Enter a local price for that date to estimate it.
-- The page names the most recent gap and why, and marks the estimate as **incomplete**. It does the same when accounts need review.
+- If the completion day itself is a gap, the hawl has no amount. Restore the missing balance, valuation, exchange rate or price for that date before recording.
+- When today, or a day inside the running hawl, could not be valued, the page names the most recent such gap and why, and marks the estimate as **incomplete**. Gaps before the running hawl started do not. It also marks the estimate incomplete when accounts need review.
 
 So with the free plan, the first completed hawl can be confirmed about one Hijri year after prices start being imported, unless you confirm the hawl start date (below) or enter local prices for earlier days. A local price applies to its exact date only.
 
-**Confirming the hawl start date.** When the current hawl starts on the first day Sure has data, you can enter the date your wealth actually reached the nisab. Sure uses it only if it is before that first day and less than one Hijri year before it, so the hawl still completes on a day Sure can value. Your date covers only the days without data; every day with data must still be at or above the nisab, and any later drop resets the hawl as usual. The page shows the start as confirmed by you. The choice is saved per user as `zakat_hawl_start_confirmed_on`.
+**Confirming the hawl start date.** When the current hawl starts on the first day Sure has data after days without data, you can enter the date your wealth actually reached the nisab. The date must be before that first day, after the last day Sure knows your wealth was below the nisab, and less than one Hijri year before that first day, so the hawl still completes on a day Sure can value; any other date is refused with the range you can use. A hawl that started years earlier gives the same current hawl as its most recent anniversary, which is in that range; hawls that completed before Sure had data cannot be assessed here. Your date covers only the days without data; every day with data must still be at or above the nisab, and any later drop resets the hawl as usual. A confirmed date is never reused for a hawl that starts after such a drop. The page shows the start as confirmed by you. The choice is saved per user as `zakat_hawl_start_confirmed_on`.
 
 **Breakdown.** For today, and for each completed hawl on its completion date, the page lists every included account with its value, each metal with its pure weight and the price used, each deducted debt with your choice, the totals, the nisab and the price it used, and every account left out with its reason. The breakdown values each day exactly as the hawl scan does.
 
-Amounts are calculated with `BigDecimal` and Sure's `Money` type, never floating point.
+Amounts are calculated with `BigDecimal` and Sure's `Money` type. The estimate due and payments use the display precision of the assessment currency. Threshold checks use the unrounded wealth and Nisab.
 
 ### Lunar year: Umm al-Qura calendar
 
@@ -215,9 +215,9 @@ Trade inventory, merchandise and other business assets are outside the calculati
 
 Payment tracking is kept separate from hawl tracking.
 
-- **Completed hawls awaiting review.** Every completed hawl in the lookback that you have not recorded stays listed, with its breakdown. Recording it saves its completion date, net wealth, nisab and Zakat due (`ZakatAssessment`). A recorded amount never changes, even if later edits to your records change the recalculated estimate (the page shows the recalculated figure next to it when they differ) or a new hawl starts. A hawl with no amount (missing data on its completion day) cannot be recorded.
+- **Completed hawls awaiting review.** Completed periods shown on the dashboard are saved with your Zakat settings and stay visible until recorded. If historical records change enough that Sure can no longer reproduce a pending period, it remains visible as needing review. Recording uses the current calculation for that exact period and asks you to review a changed estimate again. Recording it saves its completion date, net wealth, nisab and Zakat due (`ZakatAssessment`). A recorded amount never changes, even if later edits to your records change the recalculated estimate (the page shows the recalculated figure next to it when they differ) or a new hawl starts. A hawl with no amount (missing data on its completion day) cannot be recorded. Nor can a hawl whose period overlaps one you already recorded (possible only after past records are edited), so no months are counted twice.
 - **Payments** (`ZakatPayment`) are recorded against a recorded hawl, in full or in part. The page shows the amount due, paid and remaining, and the payment history. There are two kinds:
-  - **Linked expense:** an existing expense transaction in one of your accounts. Its amount and date are copied, converted to the Zakat currency with Sure's stored exchange rate. The money already left that account, so its balance already reflects the payment. An expense can be linked only once. If the transaction is later deleted, the payment stays as a payment record.
+  - **Linked expense:** an existing expense transaction in an account you own. Transfers, credit-card repayments, excluded entries and pending transactions are ineligible. Its amount and date are copied, converted to the Zakat currency with Sure's stored exchange rate. The money already left that account, so its balance already reflects the payment. An expense can be linked only once. When you no longer own the account, the linked entry details are hidden and the payment amount stays in your history. If the transaction is later deleted, the payment stays as a payment record.
   - **Payment record only:** an amount and date you enter. It changes no account balance. If the money left an account you track in Sure, add an expense transaction there and link it instead.
 - **No double deduction.** Payments only reduce what remains due on their recorded hawl. They are never subtracted from zakatable wealth.
 

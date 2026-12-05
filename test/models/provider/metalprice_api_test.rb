@@ -34,6 +34,19 @@ class Provider::MetalpriceApiTest < ActiveSupport::TestCase
     assert_not_requested :get, /test-key/
   end
 
+  test "reads the other error shape, and names the body's fields without values or the key when there is no message" do
+    stub_request(:get, %r{api.metalpriceapi.com/v1/timeframe})
+      .to_return({ status: 200, body: { success: false, error: { code: 101, info: "Invalid key test-key" } }.to_json },
+                 { status: 200, body: { success: false, detail: "test-key" }.to_json })
+
+    first = @provider.fetch_daily_prices(start_date: @start, end_date: @end).error.message
+    assert_match(/XAU request failed \(HTTP 200, error 101\): Invalid key \[FILTERED\]/, first)
+
+    second = @provider.fetch_daily_prices(start_date: @start, end_date: @end).error.message
+    assert_match(/error unknown\): response fields: success, detail/, second)
+    assert_no_match(/test-key/, first + second)
+  end
+
   test "reports an unreachable API" do
     stub_request(:get, %r{api.metalpriceapi.com/v1/timeframe}).to_timeout
 

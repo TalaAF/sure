@@ -31,7 +31,7 @@ class Zakat::MetalPriceImporterTest < ActiveSupport::TestCase
 
   test "later runs fetch only the days after the latest stored price and keep older prices" do
     old = ExchangeRate.create!(from_currency: "XAU", to_currency: "USD", date: @earliest - 100, rate: 3000)
-    %w[XAU XAG].each { |code| ExchangeRate.create!(from_currency: code, to_currency: "USD", date: @yesterday - 2, rate: 1) }
+    store_prices(@earliest..(@yesterday - 2))
     @provider.expects(:fetch_daily_prices).with(start_date: @yesterday - 1, end_date: @yesterday)
       .returns(success([ price(@yesterday, "XAU", "4000") ]))
 
@@ -49,7 +49,7 @@ class Zakat::MetalPriceImporterTest < ActiveSupport::TestCase
   end
 
   test "makes no price request when prices are up to date" do
-    %w[XAU XAG].each { |code| ExchangeRate.create!(from_currency: code, to_currency: "USD", date: @yesterday, rate: 1) }
+    store_prices(@earliest..@yesterday)
     @provider.expects(:fetch_daily_prices).never
 
     importer.import
@@ -76,7 +76,25 @@ class Zakat::MetalPriceImporterTest < ActiveSupport::TestCase
     end
   end
 
+  test "requests an interior missing day even when both metals have newer prices" do
+    missing = @yesterday - 3
+    store_prices((@earliest..@yesterday).to_a - [ missing ])
+    @provider.expects(:fetch_daily_prices).with(start_date: missing, end_date: @yesterday)
+      .returns(success([ price(missing, "XAU", "4000"), price(missing, "XAG", "40") ]))
+
+    importer.import
+
+    assert_equal BigDecimal("4000"), rate("XAU", missing)
+    assert_equal BigDecimal("40"), rate("XAG", missing)
+  end
+
   private
+    def store_prices(dates)
+      dates.each do |date|
+        %w[XAU XAG].each { |code| ExchangeRate.create!(from_currency: code, to_currency: "USD", date: date, rate: 1) }
+      end
+    end
+
     def importer
       Zakat::MetalPriceImporter.new(provider: @provider, end_date: @yesterday)
     end

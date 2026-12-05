@@ -11,21 +11,36 @@ class ZakatPayment < ApplicationRecord
   belongs_to :entry, optional: true
 
   before_validation :copy_from_entry, if: :entry
+  before_validation :round_amount
 
   validates :amount, numericality: { greater_than: 0 }
   validates :paid_on, :currency, presence: true
   validates :entry_id, uniqueness: true, allow_nil: true
   validate :entry_is_own_expense, if: :entry
 
+  def self.eligible_expenses(user)
+    Entry.where(account_id: user.accessible_accounts.where(owner: user).where.not(status: "pending_deletion").select(:id))
+      .where(entryable_type: "Transaction", excluded: false, date: ..Date.current).where("entries.amount > 0")
+      .where(entryable_id: Transaction.excluding_pending.where(transfer_id: nil).where.not(kind: Transaction::TRANSFER_KINDS).select(:id))
+  end
+
+  def visible_linked_entry(user)
+    entry if entry&.account&.owned_by?(user) && entry.account.family_id == user.family_id
+  end
+
   def linked_expense?
     entry_id.present?
   end
 
   def amount_money
-    Money.new(amount, currency)
+    Money.new(amount, currency).for_display
   end
 
   private
+    def round_amount
+      self.amount = amount_money.amount if amount && currency.present?
+    end
+
     def copy_from_entry
       self.paid_on = entry.date
       self.currency = zakat_assessment&.currency
@@ -41,9 +56,10 @@ class ZakatPayment < ApplicationRecord
       entry.amount * rate if rate
     end
 
+    # Only an expense in an account the assessment's user owns.
     def entry_is_own_expense
-      family = zakat_assessment&.user&.family
-      unless entry.entryable_type == "Transaction" && entry.amount.positive? && entry.account.family_id == family&.id
+      user = zakat_assessment&.user
+      unless user && self.class.eligible_expenses(user).exists?(entry.id)
         errors.add(:entry, :invalid)
       end
       errors.add(:entry, :no_exchange_rate) if amount.nil? && errors[:entry].empty?

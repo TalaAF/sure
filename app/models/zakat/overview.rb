@@ -61,12 +61,13 @@ class Zakat::Overview
   end
 
   # Why the estimate may be incomplete: accounts left out until reviewed, a
-  # day that could not be valued, or a hawl that may have started earlier.
+  # day in the running hawl (or today) that could not be valued, or a hawl
+  # that may have started earlier.
   def incomplete_reasons
     current = calculation.current_hawl
     [
       (:needs_review if needs_review_count.positive?),
-      (:missing_data if calculation.gap),
+      (:missing_data if calculation.relevant_gap),
       (:start_unknown if current&.may_have_started_earlier)
     ].compact
   end
@@ -74,14 +75,44 @@ class Zakat::Overview
   # Completed hawls the user has recorded, most recent first. They stay
   # listed whatever the calculation shows today.
   def assessments
-    @assessments ||= user.zakat_assessments.recent_first.includes(payments: :entry).to_a
+    @assessments ||= user.zakat_assessments.recent_first.includes(payments: { entry: :account }).to_a
   end
 
-  # Completed hawls not recorded yet. They stay listed until the user reviews
-  # and records them.
+  # Remember completed periods shown for review. Amounts and eligibility
+  # always come from the current calculation.
+  def remember_completed_hawls
+    dates = calculation.completed_hawls.map { |hawl| [ hawl.start_date.iso8601, hawl.end_date.iso8601 ] }
+    recorded = assessments.map { |assessment| assessment.hawl_end_date.iso8601 }
+    pending = user.preferences&.fetch("zakat_pending_hawls", []) || []
+    return if (dates - pending).all? { |_, finish| recorded.include?(finish) } &&
+              pending.none? { |_, finish| recorded.include?(finish) }
+
+    user.with_locked_preferences do |prefs|
+      prefs["zakat_pending_hawls"] = (prefs.fetch("zakat_pending_hawls", []) | dates)
+        .reject { |_, finish| recorded.include?(finish) }
+    end
+  end
+
   def unrecorded_hawls
     recorded = assessments.map(&:hawl_end_date).to_set
-    calculation.completed_hawls.reject { |hawl| recorded.include?(hawl.end_date) }.reverse
+    current = calculation.completed_hawls
+    saved = (user.preferences&.fetch("zakat_pending_hawls", []) || []).map do |start, finish|
+      start = Date.iso8601(start)
+      finish = Date.iso8601(finish)
+      hawl = calculation.completed_hawl_on(finish)
+      if hawl&.start_date == start
+        hawl
+      else
+        Zakat::Calculation::Hawl.new(start_date: start, end_date: finish, total: nil, nisab: nil,
+          price: nil, may_have_started_earlier: false, start_confirmed: false, unverified_days: 0, first_unverified_on: nil)
+      end
+    end
+    (current + saved).uniq { |hawl| [ hawl.start_date, hawl.end_date ] }
+      .reject { |hawl| recorded.include?(hawl.end_date) }.sort_by(&:end_date).reverse
+  end
+
+  def period_changed?(hawl)
+    calculation.completed_hawl_on(hawl.end_date)&.start_date != hawl.start_date
   end
 
   # What the user must confirm before recording a completed hawl: the market
@@ -94,17 +125,25 @@ class Zakat::Overview
     ].compact
   end
 
+  # A recorded hawl, other than this hawl itself, whose period overlaps it.
+  # Recording both would count the same months twice, so such a hawl cannot
+  # be recorded.
+  def overlapping_assessment(hawl)
+    assessments.find do |assessment|
+      assessment.hawl_end_date != hawl.end_date && assessment.overlaps?(hawl.start_date, hawl.end_date)
+    end
+  end
+
   # The recalculated hawl for a recorded assessment, if it still completes on
   # the same date.
   def hawl_for(assessment)
-    calculation.completed_hawls.find { |hawl| hawl.end_date == assessment.hawl_end_date }
+    calculation.completed_hawl_on(assessment.hawl_end_date)
   end
 
   # Recent expense transactions in the user's own accounts that can be linked
   # as a Zakat payment (each one only once).
   def linkable_expenses
-    @linkable_expenses ||= Entry.where(account_id: user.accessible_accounts.where(owner: user).select(:id))
-      .where(entryable_type: "Transaction").where("entries.amount > 0")
+    @linkable_expenses ||= ZakatPayment.eligible_expenses(user)
       .where(date: Zakat::HijriCalendar.add_years(as_of, -LINKABLE_YEARS)..as_of)
       .where.not(id: ZakatPayment.where.not(entry_id: nil).select(:entry_id))
       .includes(:account).order(date: :desc).limit(LINKABLE_LIMIT).to_a

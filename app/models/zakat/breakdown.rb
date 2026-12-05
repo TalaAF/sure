@@ -5,7 +5,7 @@
 # and makes the breakdown incomplete; it is never counted as zero.
 class Zakat::Breakdown
   # value: in the family currency. valued_on: a property's latest valuation.
-  AssetLine = Data.define(:account, :value, :valued_on)
+  AssetLine = Data.define(:account, :value, :valued_on, :balance_missing)
   MetalLine = Data.define(:account, :pure_grams, :price) do
     def value
       price&.value_of(pure_grams)
@@ -50,13 +50,14 @@ class Zakat::Breakdown
     @debts ||= begin
       values = calculation.account_values_on(calculation.debts, date, debt: true)
       calculation.debts.filter_map do |account|
-        amount, rate = values[account.id]
-        next if amount.nil?
+        next unless values.key?(account.id)
 
-        DebtLine.new(account: account, balance: Money.new(amount, account.currency),
+        amount, rate, balance = values.fetch(account.id)
+
+        DebtLine.new(account: account, balance: balance && Money.new([ balance, 0 ].max, account.currency),
                      choice: account.zakat_asset_profile&.effective_debt_deduction ||
                              ZakatAssetProfile.default_debt_deduction(account),
-                     deducted: rate && money(amount * rate))
+                     deducted: amount && rate && money(amount * rate))
       end
     end
   end
@@ -79,7 +80,7 @@ class Zakat::Breakdown
   end
 
   def net
-    assets_total - debts_total
+    assets_total - debts_total if complete?
   end
 
   def nisab_price
@@ -96,7 +97,7 @@ class Zakat::Breakdown
 
   # Nil unless the net is known and at or above the nisab on this date.
   def zakat
-    net * Zakat::Rules::RATE if above_nisab?
+    (net * Zakat::Rules::RATE).for_display if above_nisab?
   end
 
   private
@@ -104,18 +105,14 @@ class Zakat::Breakdown
       @asset_lines ||= begin
         values = calculation.account_values_on(calculation.accounts, date, debt: false)
         calculation.accounts.filter_map do |account|
-          amount, rate = values[account.id]
-          next if amount.nil?
+          next unless values.key?(account.id)
 
-          AssetLine.new(account: account, value: rate && money(amount * rate), valued_on: latest_valuation_date(account))
+          amount, rate, _, valued_on = values.fetch(account.id)
+
+          AssetLine.new(account: account, value: amount && rate && money(amount * rate), valued_on: (valued_on if account.accountable_type == "Property"),
+                        balance_missing: amount.nil?)
         end
       end
-    end
-
-    def latest_valuation_date(account)
-      return unless account.accountable_type == "Property"
-
-      account.entries.where(entryable_type: "Valuation", date: ..date).maximum(:date)
     end
 
     def money(amount)

@@ -29,6 +29,17 @@ class ZakatAssessmentTest < ActiveSupport::TestCase
     assert_raises(ActiveRecord::RecordInvalid) { ZakatAssessment.record!(user: @user, hawl: hawl) }
   end
 
+  test "a hawl overlapping one already recorded cannot be recorded; the next consecutive hawl can" do
+    overlapping = @user.zakat_assessments.build(hawl_start_date: Date.new(2025, 1, 10), hawl_end_date: Date.new(2025, 12, 30),
+                                                net_wealth: 20_000, nisab: 8_500, zakat_due: 500, currency: "USD")
+    assert_not overlapping.valid?
+    assert overlapping.errors.of_kind?(:base, :overlapping_hawl)
+
+    following = @user.zakat_assessments.build(hawl_start_date: Date.new(2025, 12, 21), hawl_end_date: Date.new(2026, 12, 10),
+                                              net_wealth: 20_000, nisab: 8_500, zakat_due: 500, currency: "USD")
+    assert following.valid?
+  end
+
   test "a recorded obligation stays listed when the records no longer give that hawl" do
     overview = Zakat::Overview.new(user: @user)
 

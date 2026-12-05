@@ -1,0 +1,9 @@
+---
+en:
+  activerecord:
+    errors:
+      models:
+        zakat_assessment:
+          attributes:
+            base:
+              overlapping_hawl: overlaps a hawl you have already recorded

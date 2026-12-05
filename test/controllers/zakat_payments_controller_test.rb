@@ -17,6 +17,15 @@ class ZakatPaymentsControllerTest < ActionDispatch::IntegrationTest
     assert_equal [ BigDecimal(200), Date.new(2025, 12, 25), "Mosque", false ], [ payment.amount, payment.paid_on, payment.note, payment.linked_expense? ]
   end
 
+  test "replaying the same payment form records only one payment" do
+    params = { payment_id: SecureRandom.uuid, kind: "record_only", zakat_payment: { amount: "50.00", paid_on: Date.current } }
+
+    assert_difference "ZakatPayment.count", 1 do
+      2.times { post zakat_assessment_payments_path(@assessment), params: params }
+    end
+    assert_redirected_to zakat_path
+  end
+
   test "links an existing expense transaction" do
     entry = entries(:transaction)
 
@@ -28,6 +37,18 @@ class ZakatPaymentsControllerTest < ActionDispatch::IntegrationTest
   test "refuses an expense from an account the user cannot access" do
     other = families(:empty).accounts.create!(name: "Elsewhere", balance: 0, currency: "USD", accountable: Depository.new)
     entry = other.entries.create!(name: "Coffee", date: Date.current, amount: 10, currency: "USD", entryable: Transaction.new)
+
+    assert_no_difference "ZakatPayment.count" do
+      post zakat_assessment_payments_path(@assessment), params: { kind: "linked_expense", zakat_payment: { entry_id: entry.id } }
+    end
+    assert_equal I18n.t("zakat_payments.create.expense_not_found"), flash[:alert]
+  end
+
+  test "refuses an expense from an account shared with the user but owned by someone else" do
+    shared = @user.family.accounts.create!(name: "Partner's", owner: users(:family_member), balance: 0, currency: "USD", accountable: Depository.new)
+    shared.account_shares.create!(user: @user, permission: "full_control", include_in_finances: true)
+    assert_includes @user.accessible_accounts, shared
+    entry = shared.entries.create!(name: "Groceries", date: Date.current, amount: 10, currency: "USD", entryable: Transaction.new)
 
     assert_no_difference "ZakatPayment.count" do
       post zakat_assessment_payments_path(@assessment), params: { kind: "linked_expense", zakat_payment: { entry_id: entry.id } }

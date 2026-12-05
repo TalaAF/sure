@@ -13,7 +13,10 @@ class ZakatAssessmentsControllerTest < ActionDispatch::IntegrationTest
     ExchangeRate.upsert_all((@start - 5..Date.current).map { |date|
       { from_currency: "XAU", to_currency: "USD", date: date, rate: Zakat::MetalPrice::TROY_OUNCE_GRAMS * 100 }
     }, unique_by: %i[from_currency to_currency date])
-    create_account(Depository.new, 10_000)
+    @cash = create_account(Depository.new, 10_000)
+    accounts(:credit_card).create_zakat_asset_profile!(debt_deduction: "none")
+    accounts(:depository).create_zakat_asset_profile!(ownership: "shared")
+    accounts(:connected).create_zakat_asset_profile!(ownership: "shared")
   end
 
   test "records a reviewed completed hawl once, and it then leaves the awaiting list" do
@@ -56,11 +59,75 @@ class ZakatAssessmentsControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "a hawl overlapping a recorded one cannot be recorded" do
+    @user.zakat_assessments.create!(hawl_start_date: @start + 5, hawl_end_date: @completion + 5,
+                                    net_wealth: 10_000, nisab: 8_500, zakat_due: 250, currency: "USD")
+
+    get zakat_path
+    assert_select "#zakat_hawl_#{@completion.iso8601} form", count: 0
+
+    assert_no_difference "ZakatAssessment.count" do
+      post zakat_assessments_path, params: { hawl_end_date: @completion.iso8601 }
+    end
+    assert_match(/overlaps/, flash[:alert])
+  end
+
   test "a date that is not a completed hawl cannot be recorded" do
     assert_no_difference "ZakatAssessment.count" do
       post zakat_assessments_path, params: { hawl_end_date: (@completion - 1).iso8601 }
     end
     assert_equal I18n.t("zakat_assessments.create.not_assessable"), flash[:alert]
+  end
+
+  test "a resale property with evidence of ownership but no dated valuation blocks recording" do
+    property = @family.accounts.create!(name: "Unvalued plot", owner: @user, balance: 0, currency: "USD", accountable: Property.new)
+    property.update_columns(created_at: @completion.in_time_zone)
+    property.create_zakat_asset_profile!(purpose: "resale")
+    property.balances.create!(date: @completion, balance: 0, start_cash_balance: 0, currency: "USD")
+
+    assert_no_difference "ZakatAssessment.count" do
+      post zakat_assessments_path, params: { hawl_end_date: @completion.iso8601, valuations_confirmed: "1" }
+    end
+    assert_equal I18n.t("zakat_assessments.create.not_assessable"), flash[:alert]
+  end
+
+  test "a previously shown completion stays visible after a historical interruption and cannot be recorded" do
+    get zakat_path
+    assert_select "#zakat_hawl_#{@completion.iso8601}"
+
+    @cash.balances.create!(date: @start + 10, balance: 0, start_cash_balance: 0, currency: "USD")
+    @cash.balances.create!(date: @start + 11, balance: 10_000, start_cash_balance: 10_000, currency: "USD")
+
+    get zakat_path
+    assert_select "#zakat_hawl_#{@completion.iso8601}_#{@start.iso8601}", text: /Financial history has changed/
+    assert_no_difference "ZakatAssessment.count" do
+      post zakat_assessments_path, params: { hawl_end_date: @completion.iso8601, hawl_start_date: @start.iso8601 }
+    end
+  end
+
+  test "an interior gap requires continuity confirmation before recording" do
+    gap = @start + 20
+    ExchangeRate.where(from_currency: "XAU", to_currency: "USD", date: gap..(gap + 6)).delete_all
+
+    get zakat_path
+    assert_select "#zakat_hawl_#{@completion.iso8601} input[name='continuity_confirmed'][required]"
+
+    assert_no_difference "ZakatAssessment.count" do
+      post zakat_assessments_path, params: { hawl_end_date: @completion.iso8601 }
+    end
+    assert_equal I18n.t("zakat_assessments.create.continuity_confirmed"), flash[:alert]
+
+    assert_difference "ZakatAssessment.count", 1 do
+      post zakat_assessments_path, params: { hawl_end_date: @completion.iso8601, continuity_confirmed: "1" }
+    end
+  end
+
+  test "a changed amount must be reviewed again" do
+    assert_no_difference "ZakatAssessment.count" do
+      post zakat_assessments_path, params: { hawl_end_date: @completion.iso8601, hawl_start_date: @start.iso8601,
+                                            reviewed_amount: "249.0", reviewed_currency: "USD" }
+    end
+    assert_equal I18n.t("zakat_assessments.create.amount_changed"), flash[:alert]
   end
 
   test "is gated like the Zakat page" do
@@ -75,7 +142,11 @@ class ZakatAssessmentsControllerTest < ActionDispatch::IntegrationTest
     def create_account(accountable, balance, profile: nil)
       account = @family.accounts.create!(name: "Zakat #{SecureRandom.hex(3)}", owner: @user, balance: 0, currency: "USD", accountable: accountable)
       account.create_zakat_asset_profile!(profile) if profile
-      account.balances.create!(date: @start, balance: balance, start_cash_balance: balance, currency: "USD")
+      if accountable.is_a?(Property)
+        account.entries.create!(date: @start, name: "Valuation", amount: balance, currency: "USD", entryable: Valuation.new)
+      else
+        account.balances.create!(date: @start, balance: balance, start_cash_balance: balance, currency: "USD")
+      end
       account
     end
 end

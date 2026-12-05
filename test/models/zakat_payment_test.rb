@@ -40,6 +40,40 @@ class ZakatPaymentTest < ActiveSupport::TestCase
     end
   end
 
+  test "an expense in a family account the user does not own cannot be linked" do
+    shared = @user.family.accounts.create!(name: "Partner's", owner: users(:family_member), balance: 0, currency: "USD", accountable: Depository.new)
+    expense = shared.entries.create!(name: "Groceries", date: Date.current, amount: 10, currency: "USD", entryable: Transaction.new)
+
+    payment = @assessment.payments.build(entry: expense)
+    assert_not payment.valid?
+    assert payment.errors.of_kind?(:entry, :invalid)
+  end
+
+  test "transfers and credit-card repayments cannot be linked" do
+    %w[funds_movement cc_payment].each do |kind|
+      @expense.entryable.update_column(:kind, kind)
+
+      assert_not ZakatPayment.eligible_expenses(@user).exists?(@expense.id)
+      assert_not @assessment.payments.build(entry: @expense).valid?
+    end
+  end
+
+  test "linked details become unavailable after ownership changes" do
+    payment = @assessment.payments.create!(entry: @expense)
+    assert_equal @expense, payment.visible_linked_entry(@user)
+    @expense.account.update_column(:owner_id, users(:family_member).id)
+
+    assert_nil payment.reload.visible_linked_entry(@user)
+  end
+
+  test "rounds payment amounts to the currency used to show the remaining amount" do
+    @assessment.update!(zakat_due: "10.004")
+    @assessment.payments.create!(currency: "USD", amount: "10.004", paid_on: Date.current)
+
+    assert_equal Money.new(0, "USD"), @assessment.remaining
+    assert_equal :paid, @assessment.status
+  end
+
   test "a linked expense in another currency needs a stored exchange rate" do
     @expense.update!(currency: "EUR")
 

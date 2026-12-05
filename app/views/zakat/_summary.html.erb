@@ -46,15 +46,17 @@
         <% end %>
         <% if current.may_have_started_earlier %>
           <p class="text-xs text-secondary mt-2"><%= t(".may_have_started_earlier") %></p>
-          <%= styled_form_with url: zakat_path, method: :patch, class: "mt-2 space-y-2", id: "zakat_confirm_start" do |form| %>
-            <%= form.date_field :hawl_start_confirmed_on, label: t(".confirm_start"), max: current.start_date - 1,
-                                value: Current.user.zakat_hawl_start_confirmed_on %>
-            <%= render DS::Button.new(text: t(".confirm_start_submit"), type: :submit, variant: :secondary, size: :sm) %>
+          <% if (confirmable = calculation.confirmable_start_range) %>
+            <%= styled_form_with url: zakat_path, method: :patch, class: "mt-2 space-y-2", id: "zakat_confirm_start" do |form| %>
+              <%= form.date_field :hawl_start_confirmed_on, label: t(".confirm_start"), min: confirmable.first, max: confirmable.last,
+                                  value: Current.user.zakat_hawl_start_confirmed_on %>
+              <%= render DS::Button.new(text: t(".confirm_start_submit"), type: :submit, variant: :secondary, size: :sm) %>
+            <% end %>
           <% end %>
         <% end %>
       <% else %>
         <p class="text-xl font-medium text-subdued mt-1"><%= t(".hawl_not_running") %></p>
-        <p class="text-xs text-secondary mt-2"><%= calculation.today_unknown? ? t(".cannot_determine") : t(".below_nisab") %></p>
+        <p class="text-xs text-secondary mt-2"><%= calculation.today_unknown? || nisab.value.nil? ? t(".cannot_determine") : t(".below_nisab") %></p>
       <% end %>
     <% end %>
 

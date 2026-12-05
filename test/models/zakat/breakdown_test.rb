@@ -13,6 +13,7 @@ class Zakat::BreakdownTest < ActiveSupport::TestCase
 
     @cash = create_account("Savings", Depository.new, 8_000)
     @property = create_account("Plot", Property.new, 3_000, profile: { purpose: "resale" })
+    @property.entries.create!(date: @start, name: "Initial valuation", amount: 2_000, currency: "USD", entryable: Valuation.new)
     @property.entries.create!(date: @start + 20, name: "Valuation", amount: 3_000, currency: "USD", entryable: Valuation.new)
     @gold = create_account("Coins", OtherAsset.new, 0, profile: { metal: "gold", weight_grams: 24, karat: 21, purpose: "savings", acquired_on: @start })
     @card = create_account("Card", CreditCard.new, 500)
@@ -44,6 +45,15 @@ class Zakat::BreakdownTest < ActiveSupport::TestCase
     assert_nil breakdown.metals.first.value
     assert_not breakdown.complete?
     assert_nil breakdown.zakat
+  end
+
+  test "shows the outstanding debt separately from the capped deduction" do
+    @card.create_zakat_asset_profile!(debt_deduction: "amount", debt_deduction_amount: 200)
+
+    line = Zakat::Overview.new(user: @user, as_of: @as_of).breakdown(@completion).debts.find { |debt| debt.account == @card }
+
+    assert_equal Money.new(500, "USD"), line.balance
+    assert_equal Money.new(200, "USD"), line.deducted
   end
 
   private

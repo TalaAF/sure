@@ -61,14 +61,36 @@ class Provider::MetalpriceApi < Provider
         params.each { |key, value| req.params[key.to_s] = value.to_s }
       end
       body = JSON.parse(response.body.to_s)
-      return body if response.success? && body["success"] == true
+      return body if response.success? && body.is_a?(Hash) && body["success"] == true
 
-      error = body.is_a?(Hash) && body["error"].is_a?(Hash) ? body["error"] : {}
-      raise Error, "MetalpriceAPI request failed (HTTP #{response.status}, error #{error["statusCode"] || "unknown"}): #{error["message"]}"
+      code, message = error_details(body)
+      raise Error, "MetalpriceAPI #{params[:currencies]} request failed (HTTP #{response.status}, error #{code || "unknown"}): #{message}"
     rescue JSON::ParserError
       raise Error, "Invalid MetalpriceAPI response (HTTP #{response&.status})"
     rescue Faraday::Error => e
       raise Error.new("MetalpriceAPI could not be reached: #{e.class.name.demodulize}", failure_code: :unreachable)
+    end
+
+    # The API's error code and message, from either error shape it uses
+    # ({statusCode, message} or {code, info}). When neither is there, the
+    # names of the body's top-level fields, never their values. The message
+    # is shortened, and the key is removed should the API echo it.
+    def error_details(body)
+      return [ nil, "unexpected response body" ] unless body.is_a?(Hash)
+
+      error = body["error"]
+      code, message = case error
+      when Hash then [ error["statusCode"] || error["code"], error["message"] || error["info"] || error["type"] ]
+      when String then [ nil, error ]
+      else [ nil, body["message"] ]
+      end
+      message = "response fields: #{body.keys.join(", ")}" if message.blank?
+
+      [ code, redact(message.to_s).truncate(300) ]
+    end
+
+    def redact(text)
+      api_key.present? ? text.gsub(api_key, "[FILTERED]") : text
     end
 
     # The key goes in a header, so it never appears in a logged URL.

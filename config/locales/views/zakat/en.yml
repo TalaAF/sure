@@ -56,6 +56,8 @@ en:
         hint: Personal jewellery worn for adornment is exempt unless you include it.
     update:
       invalid_start_date: Enter a valid hawl start date that is not in the future.
+      no_start_to_confirm: Your current hawl cannot take a confirmed start date. A start date can be confirmed only for a hawl that begins on the first day Sure has data, after days with no data.
+      start_out_of_range: "Enter a date from %{from} to %{to}. An earlier date would put a whole hawl before the first day Sure has data, and Sure cannot assess a hawl it has no data for. If your hawl began years ago, enter its most recent anniversary in this range."
     dates:
       with_hijri: "%{date} (%{day} %{month} %{year} AH)"
       price_source: "%{source}, %{date}"
@@ -77,6 +79,7 @@ en:
         title: Incomplete estimate
         needs_review: Some accounts need your review and are left out until then.
         missing_data:
+          balance: "A balance or valuation is unavailable on %{date}, so the estimate is incomplete."
           price: "Sure has no gold or silver price for %{date}. Days without a price are not counted as zero, and a hawl running through them is marked unverified. You can enter a local price for that date."
           exchange_rate: "A balance on %{date} has no exchange rate into %{currency}. Days without data are not counted as zero, and a hawl running through them is marked unverified."
         start_unknown: Sure has no data before your current hawl's start date, so it may have started earlier. You can confirm the start date.
@@ -112,6 +115,7 @@ en:
       continuity_confirmed: I confirm my net zakatable wealth stayed at or above the nisab on the days Sure has no data for.
       record_hint: Recording saves this amount as Zakat due. Later changes to your records do not change a recorded amount.
       record: Record Zakat due
+      overlaps: "This hawl overlaps the hawl you recorded as completing %{date}, so it cannot be recorded. Your records have changed since then; the recorded amount stays as it is."
       completed_on: "Completed %{date}"
       started_on: "Started %{date}"
       start_confirmed: Start date confirmed by you
@@ -120,9 +124,10 @@ en:
         one: "Continuity unverified: 1 day without data (from %{date})"
         other: "Continuity unverified: %{count} days without data (from %{date})"
       estimated_due: Estimated Zakat at completion
-      completion_day_missing_data: The completion day has missing data, so no amount can be estimated. Enter a local price for that date.
+      period_changed: Financial history has changed. This period needs review before it can be recorded.
+      completion_day_missing_data: The completion day has missing data, so no amount can be estimated. Review balances, valuations, and prices for that date.
       show_breakdown: Breakdown at completion
-      none: "No completed hawl is awaiting review in the last %{years} Hijri years."
+      none: "No completed hawl is awaiting review."
     assessments:
       title: Recorded Zakat and payments
       none: No Zakat recorded yet. Record a completed hawl above to track its payments.
@@ -141,6 +146,7 @@ en:
       payment: payment
       delete_payment: Delete payment
       linked_expense: "Linked expense: %{name} (%{account}), already reflected in account balances"
+      linked_expense_unavailable: Linked expense details are unavailable.
       record_only: "Payment record only: doesn't change any account balance"
       add_payment: Record a payment
       kind: Payment type
@@ -190,6 +196,7 @@ en:
       pure_weight: "%{grams} g pure"
       per_gram: "%{price} per gram"
       no_price: No price
+      no_balance: No dated balance or valuation
       no_exchange_rate: No exchange rate
       debts: Deducted debts
       debt_choice:
@@ -233,12 +240,16 @@ en:
     create:
       success: Zakat due recorded
       not_assessable: This hawl cannot be recorded because its amount cannot be estimated.
+      amount_changed: The estimated amount has changed. Review it again before recording.
       already_recorded: This hawl is already recorded.
+      overlaps: "This hawl overlaps the hawl you recorded as completing %{date}, so it cannot be recorded."
       valuations_confirmed: Confirm the property valuations before recording.
       continuity_confirmed: Confirm your wealth on the days without data before recording.
   zakat_payments:
     create:
       success: Payment saved
+      invalid_payment: Reload the page and try recording the payment again.
+      already_linked: This expense is already linked to a Zakat payment.
       expense_not_found: Choose one of your expense transactions.
     destroy:
       success: Payment deleted

@@ -4,13 +4,14 @@ class ZakatController < ApplicationController
   def show
     @breadcrumbs = [ [ t("breadcrumbs.home"), root_path ], [ t("breadcrumbs.zakat"), nil ] ]
     @overview = Zakat::Overview.new(user: Current.user)
+    @overview.remember_completed_hawls
   end
 
   # Saves the user's Zakat settings: the nisab basis, whether personal-use
   # jewellery is included, and a confirmed hawl start date (blank clears it).
   def update
-    if params.key?(:hawl_start_confirmed_on) && !valid_confirmed_start?
-      return redirect_to zakat_path, alert: t(".invalid_start_date")
+    if params.key?(:hawl_start_confirmed_on) && (error = confirmed_start_error)
+      return redirect_to zakat_path, alert: error
     end
 
     Current.user.with_locked_preferences do |prefs|
@@ -39,7 +40,18 @@ class ZakatController < ApplicationController
       nil
     end
 
-    def valid_confirmed_start?
-      params[:hawl_start_confirmed_on].blank? || (confirmed_start.present? && confirmed_start <= Date.current)
+    # Nil when the date can be saved: blank (which clears it), or a date the
+    # running hawl can start on (Zakat::Calculation#confirmable_start_range).
+    def confirmed_start_error
+      return if params[:hawl_start_confirmed_on].blank?
+      return t(".invalid_start_date") if confirmed_start.nil? || confirmed_start > Date.current
+
+      calculation = Zakat::Overview.new(user: Current.user).calculation
+      range = calculation.confirmable_start_range
+      return t(".no_start_to_confirm") if range.nil?
+
+      unless calculation.confirmable_start?(confirmed_start)
+        t(".start_out_of_range", from: helpers.format_date(range.first), to: helpers.format_date(range.last))
+      end
     end
 end

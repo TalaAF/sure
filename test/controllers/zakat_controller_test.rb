@@ -55,6 +55,9 @@ class ZakatControllerTest < ActionDispatch::IntegrationTest
     set_preferences(preview: true, zakat: true)
     family = @user.family
     family.update!(currency: "USD")
+    accounts(:credit_card).create_zakat_asset_profile!(debt_deduction: "none")
+    accounts(:depository).create_zakat_asset_profile!(ownership: "shared")
+    accounts(:connected).create_zakat_asset_profile!(ownership: "shared")
     account = family.accounts.create!(name: "Zakat savings", owner: @user, balance: 0, currency: "USD",
                                       accountable: Depository.new)
     start = Zakat::HijriCalendar.add_years(Date.current, -1) - 10
@@ -82,15 +85,37 @@ class ZakatControllerTest < ActionDispatch::IntegrationTest
     assert_not @user.reload.zakat_include_personal_jewellery?
   end
 
-  test "saves a confirmed hawl start date, refuses a future one, and clears it when blank" do
+  test "refuses a confirmed start date when the running hawl cannot take one" do
     set_preferences(preview: true, zakat: true)
 
     patch zakat_path(hawl_start_confirmed_on: "2026-01-15")
-    assert_equal Date.new(2026, 1, 15), @user.reload.zakat_hawl_start_confirmed_on
+
+    assert_equal I18n.t("zakat.update.no_start_to_confirm"), flash[:alert]
+    assert_nil @user.reload.zakat_hawl_start_confirmed_on
+  end
+
+  test "saves a confirmed hawl start date within the range, explains a refused one, and clears it when blank" do
+    set_preferences(preview: true, zakat: true)
+    @user.family.update!(currency: "USD")
+    first_day = Date.current - 20 # prices start here; the wealth was held long before
+    ExchangeRate.upsert_all((first_day..Date.current).map { |date|
+      { from_currency: "XAU", to_currency: "USD", date: date, rate: Zakat::MetalPrice::TROY_OUNCE_GRAMS * 100 }
+    }, unique_by: %i[from_currency to_currency date])
+    account = @user.family.accounts.create!(name: "Savings", owner: @user, balance: 0, currency: "USD", accountable: Depository.new)
+    account.balances.create!(date: Date.current - 800, balance: 1_000_000, start_cash_balance: 1_000_000, currency: "USD")
+
+    valid = first_day - 100
+    patch zakat_path(hawl_start_confirmed_on: valid.iso8601)
+    assert_equal valid, @user.reload.zakat_hawl_start_confirmed_on
+
+    too_early = Zakat::HijriCalendar.add_years(first_day, -1) - 1
+    patch zakat_path(hawl_start_confirmed_on: too_early.iso8601)
+    assert_match(/Sure cannot assess a hawl it has no data for/, flash[:alert])
+    assert_equal valid, @user.reload.zakat_hawl_start_confirmed_on
 
     patch zakat_path(hawl_start_confirmed_on: (Date.current + 1).iso8601)
     assert_equal I18n.t("zakat.update.invalid_start_date"), flash[:alert]
-    assert_equal Date.new(2026, 1, 15), @user.reload.zakat_hawl_start_confirmed_on
+    assert_equal valid, @user.reload.zakat_hawl_start_confirmed_on
 
     patch zakat_path(hawl_start_confirmed_on: "")
     assert_nil @user.reload.zakat_hawl_start_confirmed_on
