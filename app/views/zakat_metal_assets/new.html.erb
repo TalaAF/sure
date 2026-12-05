@@ -1,0 +1,58 @@
+<% asset = @metal_asset %>
+<% auto = { auto_submit_form_target: "auto", autosubmit_trigger_event: "change" } %>
+<%= render DS::Dialog.new do |dialog| %>
+  <% dialog.with_header(title: t(".title"), subtitle: t(".subtitle")) %>
+  <% dialog.with_body do %>
+    <%# Changes re-render only the estimate; the submit button posts the whole form. %>
+    <%= styled_form_with model: asset, url: new_zakat_metal_asset_path, method: :get, class: "space-y-4",
+                         data: { controller: "auto-submit-form frequency-fields", turbo_frame: "zakat_metal_estimate" } do |form| %>
+      <% if asset.errors.any? %>
+        <%= render DS::Alert.new(message: asset.errors.full_messages.to_sentence, variant: :error) %>
+      <% end %>
+
+      <%= form.select :metal, ZakatAssetProfile::METALS.map { |metal| [ t(".metals.#{metal}"), metal ] }, { label: t(".metal") },
+                      { data: auto.merge(frequency_fields_target: "preset", action: "change->frequency-fields#update") } %>
+      <%= form.text_field :name, label: t(".name"), placeholder: t(".name_placeholder"), required: true %>
+      <%= form.number_field :weight_grams, label: t(".weight_grams"), step: "0.0001", min: 0, required: true, data: auto %>
+
+      <div data-frequency-fields-target="group" data-presets="gold" class="<%= "hidden" unless asset.metal == "gold" %>">
+        <%= form.select :karat, ZakatAssetProfile::KARATS.map { |karat| [ t(".karats", karat: karat), karat ] },
+                        { label: t(".karat") }, { data: auto } %>
+      </div>
+      <div data-frequency-fields-target="group" data-presets="silver" class="<%= "hidden" unless asset.metal == "silver" %>">
+        <%= form.number_field :purity_permille, label: t(".purity_permille"), help_text: t(".purity_permille_help"),
+                              step: 1, min: 1, max: 1000, data: auto %>
+      </div>
+
+      <%= form.date_field :acquired_on, label: t(".acquired_on"), max: Date.current, required: true %>
+      <%= form.select :purpose, Zakat::MetalAsset::PURPOSES.map { |purpose| [ t(".purposes.#{purpose}"), purpose ] },
+                      { label: t(".purpose"), help_text: t(".purpose_help") } %>
+
+      <%= turbo_frame_tag "zakat_metal_estimate" do %>
+        <div class="rounded-lg bg-container-inset px-3 py-3 space-y-1" id="zakat_metal_estimate_value">
+          <p class="text-xs text-secondary"><%= t(".estimate") %></p>
+          <% if (value = asset.estimated_value) %>
+            <p class="text-xl font-semibold text-primary tabular-nums privacy-sensitive"><%= format_money(value) %></p>
+            <p class="text-xs text-secondary">
+              <%= t(".estimate_detail", grams: number_with_precision(asset.pure_grams, precision: 3, strip_insignificant_zeros: true),
+                                        price: format_money(asset.price.per_gram), source: zakat_price_source(asset.price)) %>
+            </p>
+            <% if asset.price.stale? %>
+              <%= render DS::Pill.new(label: t("zakat.metal_prices.stale"), tone: :warning, size: :sm) %>
+            <% end %>
+          <% elsif asset.metal.in?(ZakatAssetProfile::METALS) && asset.price.nil? %>
+            <p class="text-sm text-warning"><%= t("zakat_metal_assets.errors.price_missing", metal: t(".metals.#{asset.metal}")) %></p>
+          <% else %>
+            <p class="text-sm text-secondary"><%= t(".estimate_pending") %></p>
+          <% end %>
+          <p class="text-xs text-subdued"><%= t(".estimate_hint", currency: asset.currency) %></p>
+        </div>
+      <% end %>
+
+      <div class="flex justify-end">
+        <%= render DS::Button.new(text: t(".submit"), type: :submit, formaction: zakat_metal_assets_path, formmethod: "post",
+                                  data: { turbo_frame: "modal" }, class: "md:w-auto w-full justify-center") %>
+      </div>
+    <% end %>
+  <% end %>
+<% end %>

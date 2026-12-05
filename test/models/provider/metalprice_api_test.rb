@@ -23,6 +23,14 @@ class Provider::MetalpriceApiTest < ActiveSupport::TestCase
     assert_equal [ [ 1, "XAU", BigDecimal("4000") ], [ 2, "XAU", BigDecimal("5000") ], [ 1, "XAG", BigDecimal("50") ] ], prices
   end
 
+  test "rejects a six-day timeframe before making any request" do
+    response = @provider.fetch_daily_prices(start_date: @start, end_date: @start + 5)
+
+    assert_not response.success?
+    assert_match(/at most 5 days/, response.error.message)
+    assert_not_requested :get, %r{api.metalpriceapi.com/v1/timeframe}
+  end
+
   test "reads the API's statusCode and message, and never puts the key in the URL" do
     stub_request(:get, %r{api.metalpriceapi.com/v1/timeframe})
       .to_return(status: 200, body: { success: false, error: { statusCode: 209, message: "History older than 30 days requires a paid plan" } }.to_json)

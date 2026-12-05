@@ -2,10 +2,8 @@
 # silver prices in USD. Each date's price is the market midpoint stamped
 # 23:59:59 GMT, available from 00:05 GMT the next day.
 #
-# The free plan serves history for the last 30 days only (error 209) and one
-# currency per timeframe request (error 412), so gold and silver are fetched
-# separately, in USD; conversion to other currencies uses Sure's own exchange
-# rates.
+# The free plan limits historical requests to five days and one metal at a
+# time. Conversion to other currencies uses Sure's stored exchange rates.
 class Provider::MetalpriceApi < Provider
   extend SslConfigurable
 

@@ -11,7 +11,7 @@
   <div class="flex flex-wrap items-center justify-between gap-3">
     <p class="text-sm text-secondary max-w-prose"><%= t(".intro", currency: overview.currency) %></p>
     <%= render DS::Link.new(text: t(".add_metal"), icon: "plus", variant: :primary,
-                            href: new_other_asset_path(return_to: zakat_path(tab: "assets")), frame: :modal) %>
+                            href: new_zakat_metal_asset_path, frame: :modal) %>
   </div>
 
   <% sections.each do |key, section| %>

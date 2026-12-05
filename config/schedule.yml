@@ -58,7 +58,7 @@ import_zakat_metal_prices:
   class: "ImportZakatMetalPricesJob"
   active_job: true
   queue: "scheduled"
-  description: "Imports daily gold and silver prices from MetalpriceAPI in USD for Zakat users (one request per metal a day)"
+  description: "Imports daily gold and silver prices for Zakat and fills recent gaps within the free-plan limits"
 
 clean_data:
   cron: "0 3 * * *" # daily at 3:00 AM

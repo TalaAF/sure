@@ -91,7 +91,7 @@ class ZakatAssessmentsControllerTest < ActionDispatch::IntegrationTest
     assert_equal I18n.t("zakat_assessments.create.not_assessable"), flash[:alert]
   end
 
-  test "a previously shown completion stays visible after a historical interruption and cannot be recorded" do
+  test "a known historical interruption removes the stale pending completion" do
     get zakat_path
     assert_select "#zakat_hawl_#{@completion.iso8601}"
 
@@ -99,7 +99,24 @@ class ZakatAssessmentsControllerTest < ActionDispatch::IntegrationTest
     @cash.balances.create!(date: @start + 11, balance: 10_000, start_cash_balance: 10_000, currency: "USD")
 
     get zakat_path
-    assert_select "#zakat_hawl_#{@completion.iso8601}_#{@start.iso8601}", text: /Financial history has changed/
+    assert_select "[id^=zakat_hawl_#{@completion.iso8601}]", count: 0
+    assert_empty @user.reload.preferences.fetch("zakat_pending_hawls")
+    assert_no_difference "ZakatAssessment.count" do
+      post zakat_assessments_path, params: { hawl_end_date: @completion.iso8601, hawl_start_date: @start.iso8601 }
+    end
+  end
+
+  test "missing start-day history retains a pending completion for review" do
+    get zakat_path(tab: "history")
+    assert_select "#zakat_hawl_#{@completion.iso8601}"
+    pending = @user.reload.preferences.fetch("zakat_pending_hawls")
+
+    ExchangeRate.where(from_currency: "XAU", date: (@start - 5)..(@start + 10)).delete_all
+
+    get zakat_path(tab: "history")
+    assert_select "#zakat_hawl_#{@completion.iso8601}_#{@start.iso8601}"
+    assert_equal pending, @user.reload.preferences.fetch("zakat_pending_hawls")
+
     assert_no_difference "ZakatAssessment.count" do
       post zakat_assessments_path, params: { hawl_end_date: @completion.iso8601, hawl_start_date: @start.iso8601 }
     end

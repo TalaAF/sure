@@ -346,6 +346,36 @@ en:
       expense_not_found: Choose one of your expense transactions.
     destroy:
       success: Payment deleted
+  zakat_metal_assets:
+    new:
+      title: Add gold or silver
+      subtitle: Its value is estimated from the latest metal price. You don't enter a balance.
+      metal: Metal
+      metals:
+        gold: Gold
+        silver: Silver
+      name: Item name
+      name_placeholder: For example, gold bracelet
+      weight_grams: Weight (grams)
+      karat: Karat
+      karats: "%{karat}K"
+      purity_permille: Purity (per mille)
+      purity_permille_help: For example 925 for sterling silver, 999 for fine silver
+      acquired_on: Acquisition date
+      purpose: Held for
+      purposes:
+        savings: Savings
+        personal_use: Personal-use jewellery
+      purpose_help: Personal-use jewellery is not included in Zakat. Savings are included.
+      estimate: Estimated market value
+      estimate_detail: "%{grams} g pure × %{price} / g (%{source})"
+      estimate_pending: Enter the weight and purity to see the estimate.
+      estimate_hint: "In %{currency}. This becomes the account balance; Zakat always uses the price on each day."
+      submit: Add item
+    create:
+      success: Item added
+    errors:
+      price_missing: "There is no %{metal} price yet, so the item can't be valued. Add a local price in Zakat settings, or try again after the next daily market price."
   zakat_metal_prices:
     index:
       title: Metal prices

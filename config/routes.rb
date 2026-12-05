@@ -513,6 +513,7 @@ Rails.application.routes.draw do
     get :breakdown
     get :hawl_start
     resources :metal_prices, only: %i[index create destroy], controller: "zakat_metal_prices"
+    resources :metal_assets, only: %i[new create], controller: "zakat_metal_assets"
     resources :assessments, only: :create, controller: "zakat_assessments" do
       resources :payments, only: %i[create destroy], controller: "zakat_payments"
     end
