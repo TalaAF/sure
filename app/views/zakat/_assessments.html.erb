@@ -1,0 +1,79 @@
+<%# locals: (overview:) %>
+<% assessments = overview.assessments %>
+<div id="zakat_assessments">
+  <%= render DS::Section.new(title: t(".title"), count: assessments.size) do %>
+    <% if assessments.any? %>
+      <% assessments.each do |assessment| %>
+        <% recalculated = overview.hawl_for(assessment) %>
+        <div class="px-4 py-3 space-y-3" id="<%= dom_id(assessment) %>">
+          <div class="flex items-start justify-between gap-4">
+            <div>
+              <p class="text-sm font-medium text-primary"><%= t(".hawl_completed", date: zakat_date(assessment.hawl_end_date)) %></p>
+              <p class="text-xs text-secondary"><%= t(".recorded_on", date: format_date(assessment.created_at.to_date)) %></p>
+              <% if recalculated.nil? || recalculated.zakat != assessment.zakat_due_money %>
+                <p class="text-xs text-secondary">
+                  <%= recalculated&.zakat ? t(".recalculated", amount: format_money(recalculated.zakat)) : t(".recalculated_differs") %>
+                </p>
+              <% end %>
+            </div>
+            <%= render DS::Pill.new(label: t(".statuses.#{assessment.status}"), tone: assessment.status == :paid ? :success : :warning, size: :sm) %>
+          </div>
+
+          <dl class="space-y-1 text-sm">
+            <%= render DS::DetailRow.new(label: t(".due"), value: format_money(assessment.zakat_due_money), value_class: "tabular-nums privacy-sensitive") %>
+            <%= render DS::DetailRow.new(label: t(".paid"), value: format_money(assessment.paid), value_class: "tabular-nums privacy-sensitive") %>
+            <%= render DS::DetailRow.new(label: t(".remaining"), value: format_money(assessment.remaining), value_class: "tabular-nums privacy-sensitive font-medium") %>
+          </dl>
+
+          <% if assessment.payments.any? %>
+            <div>
+              <p class="text-xs font-medium text-primary mb-1"><%= t(".history") %></p>
+              <dl class="space-y-1 text-sm">
+                <% assessment.payments.each do |payment| %>
+                  <%= render DS::DetailRow.new(label: format_date(payment.paid_on), align: :center) do |row| %>
+                    <% row.with_value do %>
+                      <span class="tabular-nums privacy-sensitive"><%= format_money(payment.amount_money) %></span>
+                      <%= render DS::Button.new(variant: :icon, icon: "trash-2", href: zakat_assessment_payment_path(assessment, payment), method: :delete,
+                                                "aria-label": t(".delete_payment"), confirm: CustomConfirm.for_resource_deletion(t(".payment"))) %>
+                    <% end %>
+                  <% end %>
+                  <p class="text-xs text-secondary">
+                    <%= payment.linked_expense? ? t(".linked_expense", name: payment.entry.name, account: payment.entry.account.name) : t(".record_only") %>
+                    <% if payment.note.present? %>· <%= payment.note %><% end %>
+                  </p>
+                <% end %>
+              </dl>
+            </div>
+          <% end %>
+
+          <%= render DS::Disclosure.new(title: t(".add_payment")) do %>
+            <%= styled_form_with scope: :zakat_payment, url: zakat_assessment_payments_path(assessment), method: :post,
+                                 class: "space-y-3", data: { controller: "frequency-fields" } do |form| %>
+              <%= form.select :kind, [ [ t(".kinds.record_only"), "record_only" ], [ t(".kinds.linked_expense"), "linked_expense" ] ],
+                              { label: t(".kind") },
+                              { name: "kind", data: { frequency_fields_target: "preset", action: "change->frequency-fields#update" } } %>
+
+              <div data-frequency-fields-target="group" data-presets="record_only" class="space-y-3">
+                <p class="text-xs text-secondary"><%= t(".record_only_help") %></p>
+                <%= form.number_field :amount, label: t(".amount", currency: assessment.currency), step: "0.01", min: 0, required: true %>
+                <%= form.date_field :paid_on, label: t(".paid_on"), value: Date.current, max: Date.current, required: true %>
+              </div>
+
+              <div data-frequency-fields-target="group" data-presets="linked_expense" class="hidden space-y-3">
+                <p class="text-xs text-secondary"><%= t(".linked_expense_help") %></p>
+                <%= form.select :entry_id,
+                                overview.linkable_expenses.map { |entry| [ t(".expense_option", date: format_date(entry.date), name: entry.name, amount: format_money(entry.amount_money), account: entry.account.name), entry.id ] },
+                                { label: t(".expense"), include_blank: t(".choose_expense") }, { required: true } %>
+              </div>
+
+              <%= form.text_field :note, label: t(".note") %>
+              <%= render DS::Button.new(text: t(".save_payment"), type: :submit, size: :sm) %>
+            <% end %>
+          <% end %>
+        </div>
+      <% end %>
+    <% else %>
+      <p class="px-4 py-3 text-sm text-secondary"><%= t(".none") %></p>
+    <% end %>
+  <% end %>
+</div>

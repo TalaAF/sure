@@ -35,7 +35,7 @@ class ZakatControllerTest < ActionDispatch::IntegrationTest
     assert_select "a[href='#{zakat_path}']"
   end
 
-  test "the dashboard lists accounts by category and shows no calculated figures yet" do
+  test "the dashboard lists accounts by category with the breakdown and its limitations" do
     set_preferences(preview: true, zakat: true)
 
     get zakat_path
@@ -43,8 +43,57 @@ class ZakatControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     %i[cash gold silver property debts].each { |group| assert_select "#zakat_group_#{group}" }
     assert_select "#zakat_group_cash", text: /#{accounts(:depository).name}/
-    assert_select "#zakat_breakdown", text: /#{I18n.t("zakat.breakdown.pending")}/
+    assert_select "#zakat_breakdown", text: /#{Regexp.escape(I18n.t("zakat.show.limitations.aggregation"))}/
+    assert_select "#zakat_net_wealth"
+    assert_select "#zakat_estimate"
+    assert_select "#zakat_completed_hawls"
+    assert_select "#zakat_hawl"
     assert_select "a[href='#{zakat_metal_prices_path}'][data-turbo-frame='modal']"
+  end
+
+  test "shows the estimate for a completed hawl with the price it used" do
+    set_preferences(preview: true, zakat: true)
+    family = @user.family
+    family.update!(currency: "USD")
+    account = family.accounts.create!(name: "Zakat savings", owner: @user, balance: 0, currency: "USD",
+                                      accountable: Depository.new)
+    start = Zakat::HijriCalendar.add_years(Date.current, -1) - 10
+    account.balances.create!(date: start, balance: 10_000, start_cash_balance: 10_000, currency: "USD")
+    ExchangeRate.upsert_all((start..Date.current).map { |date|
+      { from_currency: "XAU", to_currency: "USD", date: date, rate: Zakat::MetalPrice::TROY_OUNCE_GRAMS * 100 }
+    }, unique_by: %i[from_currency to_currency date])
+
+    get zakat_path
+
+    assert_response :success
+    assert_select "#zakat_completed_hawls", text: /250/
+    assert_select "#zakat_completed_hawls", text: /#{Regexp.escape(I18n.t("zakat.metal_prices.sources.market"))}/
+    assert_select "#zakat_estimate", text: /250/
+  end
+
+  test "saves the personal jewellery setting" do
+    set_preferences(preview: true, zakat: true)
+
+    patch zakat_path(include_personal_jewellery: true)
+    assert_redirected_to zakat_path
+    assert @user.reload.zakat_include_personal_jewellery?
+
+    patch zakat_path(include_personal_jewellery: false)
+    assert_not @user.reload.zakat_include_personal_jewellery?
+  end
+
+  test "saves a confirmed hawl start date, refuses a future one, and clears it when blank" do
+    set_preferences(preview: true, zakat: true)
+
+    patch zakat_path(hawl_start_confirmed_on: "2026-01-15")
+    assert_equal Date.new(2026, 1, 15), @user.reload.zakat_hawl_start_confirmed_on
+
+    patch zakat_path(hawl_start_confirmed_on: (Date.current + 1).iso8601)
+    assert_equal I18n.t("zakat.update.invalid_start_date"), flash[:alert]
+    assert_equal Date.new(2026, 1, 15), @user.reload.zakat_hawl_start_confirmed_on
+
+    patch zakat_path(hawl_start_confirmed_on: "")
+    assert_nil @user.reload.zakat_hawl_start_confirmed_on
   end
 
   test "the nisab selector defaults to gold and saves silver for this user only" do

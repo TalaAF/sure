@@ -87,7 +87,18 @@ class AccountZakatProfilesControllerTest < ActionDispatch::IntegrationTest
     get account_zakat_profile_path(account)
 
     assert_select "[data-presets='silver']:not(.hidden) input[name='zakat_asset_profile[purity_permille]']"
-    assert_select "[data-presets='gold'].hidden input[name='zakat_asset_profile[karat]']"
+    assert_select "[data-presets='gold'].hidden select[name='zakat_asset_profile[karat]']"
+  end
+
+  test "a liability saves a fixed deduction amount, and clears it when the choice changes" do
+    account = accounts(:loan)
+
+    patch account_zakat_profile_path(account), params: { zakat_asset_profile: { debt_deduction: "amount", debt_deduction_amount: "1200" } }
+    assert_redirected_to account_path(account)
+    assert_equal [ "amount", 1200 ], account.reload.zakat_asset_profile.then { |p| [ p.debt_deduction, p.debt_deduction_amount ] }
+
+    patch account_zakat_profile_path(account), params: { zakat_asset_profile: { debt_deduction: "full" } }
+    assert_equal [ "full", nil ], account.reload.zakat_asset_profile.then { |p| [ p.debt_deduction, p.debt_deduction_amount ] }
   end
 
   test "a member with full access to a shared account cannot declare its ownership" do

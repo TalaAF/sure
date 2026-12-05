@@ -9,17 +9,18 @@
       </div>
       <p class="text-sm text-secondary mt-1"><%= t(".subtitle") %></p>
     </div>
-    <%= render "zakat/nisab_selector", nisab: @overview.nisab %>
+    <%= render "zakat/nisab_selector", nisab: @overview.nisab, include_jewellery: Current.user.zakat_include_personal_jewellery? %>
   </header>
+
+  <p class="text-xs text-secondary" id="zakat_ownership_assumption"><%= t(".ownership_assumption") %></p>
 
   <%= render "zakat/summary", overview: @overview %>
 
-  <% if @overview.needs_review_count.positive? %>
-    <%= render DS::Alert.new(message: t(".needs_review", count: @overview.needs_review_count), variant: :warning) %>
-  <% end %>
-
   <div class="grid grid-cols-1 @4xl:grid-cols-3 gap-6 items-start">
     <div class="@4xl:col-span-2 space-y-6">
+      <%= render "zakat/completed_hawls", overview: @overview %>
+      <%= render "zakat/assessments", overview: @overview %>
+
       <% Zakat::Overview::GROUPS.excluding(:other).each do |group| %>
         <%= render "zakat/account_group", group: group, rows: @overview.account_groups[group], overview: @overview %>
       <% end %>
@@ -36,7 +37,15 @@
     </div>
 
     <div class="space-y-6">
-      <%= render "zakat/breakdown", overview: @overview %>
+      <%= render DS::Card.new(id: "zakat_breakdown") do %>
+        <h2 class="text-sm font-medium text-primary mb-3"><%= t(".breakdown_title") %></h2>
+        <%= render "zakat/breakdown", breakdown: @overview.breakdown %>
+        <ul class="text-xs text-secondary mt-4 space-y-1 list-disc pl-4">
+          <% %w[aggregation continuity metals history prices].each do |limitation| %>
+            <li><%= t(".limitations.#{limitation}") %></li>
+          <% end %>
+        </ul>
+      <% end %>
       <%= render "zakat/metal_prices", overview: @overview %>
     </div>
   </div>

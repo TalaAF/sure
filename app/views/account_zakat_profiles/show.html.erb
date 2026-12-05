@@ -8,7 +8,7 @@
 
       <%= form.select :ownership,
             ZakatAssetProfile::OWNERSHIPS.map { |value| [ t(".ownerships.#{value}"), value ] },
-            { include_blank: t(".ownerships.unconfirmed"), label: t(".ownership") } %>
+            { selected: @profile.ownership || "sole", label: t(".ownership"), help_text: t(".ownership_help") } %>
 
       <% if @profile.purposes.any? %>
         <%= form.select :purpose,
@@ -29,10 +29,27 @@
             <%= form.number_field :weight_grams, label: t(".weight_grams"), step: "0.0001", min: 0 %>
           </div>
           <div data-frequency-fields-target="group" data-presets="gold" class="<%= "hidden" unless @profile.gold? %>">
-            <%= form.number_field :karat, label: t(".karat"), step: 1, min: 1, max: 24 %>
+            <%= form.select :karat,
+                  ZakatAssetProfile::KARATS.map { |karat| [ t(".karats", karat: karat), karat ] },
+                  { selected: @profile.karat || ZakatAssetProfile::DEFAULT_KARAT, label: t(".karat") } %>
           </div>
           <div data-frequency-fields-target="group" data-presets="silver" class="<%= "hidden" unless @profile.silver? %>">
             <%= form.number_field :purity_permille, label: t(".purity_permille"), help_text: t(".purity_permille_help"), step: 1, min: 1, max: 1000 %>
+          </div>
+        </div>
+      <% end %>
+
+      <% if @profile.liability? %>
+        <%# The amount field is only shown and submitted for a fixed amount. %>
+        <div class="space-y-4" data-controller="frequency-fields">
+          <%= form.select :debt_deduction,
+                ZakatAssetProfile::DEBT_DEDUCTIONS.map { |value| [ t(".debt_deductions.#{value}"), value ] },
+                { selected: @profile.effective_debt_deduction, include_blank: t(".debt_deductions.unspecified"),
+                  label: t(".debt_deduction"), help_text: t(".debt_deduction_help") },
+                { data: { frequency_fields_target: "preset", action: "change->frequency-fields#update" } } %>
+          <div data-frequency-fields-target="group" data-presets="amount" class="<%= "hidden" unless @profile.debt_deduction == "amount" %>">
+            <%= form.number_field :debt_deduction_amount, label: t(".debt_deduction_amount", currency: @account.currency),
+                  help_text: t(".debt_deduction_amount_help"), step: "0.01", min: 0 %>
           </div>
         </div>
       <% end %>

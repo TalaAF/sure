@@ -5,8 +5,8 @@ en:
     show:
       title: Zakat details
       ownership: Ownership
+      ownership_help: Assumed to be you alone unless you choose shared. Shared accounts are left out of the estimate.
       ownerships:
-        unconfirmed: Not confirmed
         sole: I am the sole owner
         shared: Shared with others
       purpose: Held for
@@ -27,9 +27,19 @@ en:
         silver: Silver
       weight_grams: Weight (grams)
       karat: Karat
+      karats: "%{karat}K"
       purity_permille: Purity (per mille)
       purity_permille_help: For example 925 for sterling silver
-      disclaimer: These details are used to estimate Zakat. An account counts only after you confirm you are its sole owner.
+      debt_deduction: Deduct from zakatable wealth
+      debt_deduction_help: Deduct debts that are currently payable or short-term. Long-term debt deferred beyond this year is usually not deducted. Choose what applies to you.
+      debt_deductions:
+        unspecified: Not chosen yet
+        full: Full outstanding balance
+        amount: A fixed amount
+        none: Do not deduct
+      debt_deduction_amount: Amount to deduct (%{currency})
+      debt_deduction_amount_help: Never more than the outstanding balance on any day.
+      disclaimer: These details are used to estimate Zakat. They never change your account in Sure.
       save: Save
     update:
       success: Zakat details saved

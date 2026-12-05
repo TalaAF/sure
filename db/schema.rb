@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_04_130000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_05_130000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -3172,6 +3172,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_130000) do
     t.index ["status"], name: "index_wise_items_on_status"
   end
 
+  create_table "zakat_assessments", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "user_id", null: false
+    t.date "hawl_start_date", null: false
+    t.date "hawl_end_date", null: false
+    t.decimal "net_wealth", precision: 19, scale: 4, null: false
+    t.decimal "nisab", precision: 19, scale: 4, null: false
+    t.decimal "zakat_due", precision: 19, scale: 4, null: false
+    t.string "currency", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["user_id", "hawl_end_date"], name: "index_zakat_assessments_on_user_id_and_hawl_end_date", unique: true
+  end
+
   create_table "zakat_asset_profiles", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.uuid "account_id", null: false
     t.string "ownership"
@@ -3183,6 +3196,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_130000) do
     t.date "acquired_on"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "debt_deduction"
+    t.decimal "debt_deduction_amount", precision: 19, scale: 4
     t.index ["account_id"], name: "index_zakat_asset_profiles_on_account_id", unique: true
   end
 
@@ -3195,6 +3210,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_130000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["family_id", "metal", "currency", "date"], name: "index_zakat_metal_prices_on_family_metal_currency_date", unique: true
+  end
+
+  create_table "zakat_payments", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "zakat_assessment_id", null: false
+    t.uuid "entry_id"
+    t.decimal "amount", precision: 19, scale: 4, null: false
+    t.string "currency", null: false
+    t.date "paid_on", null: false
+    t.string "note"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["entry_id"], name: "index_zakat_payments_on_entry_id", unique: true
+    t.index ["zakat_assessment_id"], name: "index_zakat_payments_on_zakat_assessment_id"
   end
 
   add_foreign_key "account_providers", "accounts", on_delete: :cascade
@@ -3410,6 +3438,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_130000) do
   add_foreign_key "weekly_cleanup_runs", "users", on_delete: :cascade
   add_foreign_key "wise_accounts", "wise_items", on_delete: :cascade
   add_foreign_key "wise_items", "families"
+  add_foreign_key "zakat_assessments", "users", on_delete: :cascade
   add_foreign_key "zakat_asset_profiles", "accounts", on_delete: :cascade
   add_foreign_key "zakat_metal_prices", "families", on_delete: :cascade
+  add_foreign_key "zakat_payments", "entries", on_delete: :nullify
+  add_foreign_key "zakat_payments", "zakat_assessments", on_delete: :cascade
 end

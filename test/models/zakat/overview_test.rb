@@ -27,6 +27,14 @@ class Zakat::OverviewTest < ActiveSupport::TestCase
     assert_not_includes overview.account_groups.values.flatten.map(&:account), accounts(:depository)
   end
 
+  test "keeps the user's own accounts marked as shared, as unsupported" do
+    accounts(:depository).create_zakat_asset_profile!(ownership: "shared")
+
+    row = @overview.account_groups[:cash].find { |r| r.account == accounts(:depository) }
+
+    assert_equal [ :unsupported, :shared_ownership ], [ row.classification.status, row.classification.reason ]
+  end
+
   test "nisab defaults to 85 grams of gold and can use 595 grams of silver" do
     @family.zakat_metal_prices.create!(metal: "gold", date: Date.current, price_per_gram: 100, currency: @family.currency)
     @family.zakat_metal_prices.create!(metal: "silver", date: Date.current, price_per_gram: BigDecimal("1.2"), currency: @family.currency)
@@ -47,8 +55,8 @@ class Zakat::OverviewTest < ActiveSupport::TestCase
 
     prices = @overview.karat_prices.transform_values(&:amount)
 
-    assert_equal [ 24, 22, 21, 18, 14 ], prices.keys
-    assert_equal [ BigDecimal("120"), BigDecimal("110"), BigDecimal("105"), BigDecimal("90"), BigDecimal("70") ], prices.values
+    assert_equal [ 24, 22, 21, 18, 14, 9 ], prices.keys
+    assert_equal [ BigDecimal("120"), BigDecimal("110"), BigDecimal("105"), BigDecimal("90"), BigDecimal("70"), BigDecimal("45") ], prices.values
   end
 
   test "counts accounts that need review" do

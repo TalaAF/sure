@@ -5,31 +5,42 @@ en:
     statuses:
       zakatable: Zakatable
       exempt: Exempt
+      deductible: Deducted
+      not_deducted: Not deducted
       needs_review: Needs review
-      unsupported: Not supported
+      unsupported: Outside scope
     reasons:
-      outside_mvp: Not supported yet
+      outside_scope: Outside the calculation scope (not judged exempt)
       owned_by_someone_else: Owned by another member
-      shared_ownership: Shared ownership is not supported yet
-      ownership_unconfirmed: Confirm you are the sole owner
+      shared_ownership: Shared ownership is outside the calculation scope
       cash: Cash and savings
-      debt_rules_pending: Debt deduction details are still being verified
+      debt_choice_missing: Choose whether to deduct this debt
+      debt_full: Full balance deducted
+      debt_amount: Fixed amount deducted, up to the balance
+      debt_not_deducted: You chose not to deduct it
       purpose_missing: Choose what it is held for
       personal_residence: Personal residence
       rental_property_value: Rental property value; income counts as cash
       trade_goods: Held for resale
-      asset_kind_unknown: Only gold and silver are supported
+      asset_kind_unknown: Only gold and silver are included; other assets are outside the calculation scope
+      metal_details_missing: Add its acquisition date, weight and purity
       held_for_savings: Held as savings
       held_for_trading: Held for trading
       personal_jewellery: Personal jewellery worn for adornment
+      personal_jewellery_included: Personal jewellery, included by your setting
     show:
       title: Zakat
       subtitle: Shafi'i school, with Palestinian Dar Al-Ifta rulings
-      estimate_disclaimer: Zakat figures here are estimates based on your Sure records. They are not a fatwa or a confirmed obligation.
-      needs_review:
-        one: 1 account needs your review before it can be included.
-        other: "%{count} accounts need your review before they can be included."
+      estimate_disclaimer: Zakat figures here are estimates based on the financial data available in Sure and the calculation method you selected. They are not a religious ruling or a confirmed obligation.
       other_title: "Not included (%{count})"
+      ownership_assumption: Sure assumes you are the sole owner of the money in every account you own in Sure. If you share an account with someone, mark it as shared in its Zakat details and it is left out of the estimate.
+      breakdown_title: Today's breakdown
+      limitations:
+        aggregation: Cash, savings, gold, silver and property held for resale are added together, less the debts you chose to deduct, and compared with the nisab. Investments, crypto, vehicles, trade inventory and other business assets are outside the calculation scope, which does not mean they are exempt.
+        continuity: Sure checks that your net wealth stayed at or above the nisab every day of the hawl, using daily balances. It cannot tell how long each deposit was held. A day without data does not reset the hawl but leaves it unverified.
+        metals: Gold and silver count from their acquisition date at pure weight × that day's price, until their account is disabled.
+        history: An account counts from its first recorded balance in Sure until the day it is disabled. A deleted account is removed from the history.
+        prices: Each day uses your local price entered for that exact day, otherwise the latest market price from up to three days before, converted from USD at Sure's exchange rate. Market prices are available from the day they were first imported (at most 30 days back). Hijri dates follow the Umm al-Qura calendar and may differ from announced dates.
     nisab_selector:
       label: Nisab standard
       bases:
@@ -38,16 +49,113 @@ en:
       hints:
         gold: Official Palestinian cash nisab
         silver: Alternative benchmark, not the official cash nisab
+      jewellery:
+        label: Personal-use jewellery
+        exclude: Jewellery exempt
+        include: Jewellery included
+        hint: Personal jewellery worn for adornment is exempt unless you include it.
+    update:
+      invalid_start_date: Enter a valid hawl start date that is not in the future.
+    dates:
+      with_hijri: "%{date} (%{day} %{month} %{year} AH)"
+      price_source: "%{source}, %{date}"
+      hijri_months:
+        - Muharram
+        - Safar
+        - Rabi al-Awwal
+        - Rabi al-Thani
+        - Jumada al-Ula
+        - Jumada al-Akhirah
+        - Rajab
+        - Shaban
+        - Ramadan
+        - Shawwal
+        - Dhu al-Qadah
+        - Dhu al-Hijjah
     summary:
-      estimated_zakat: Estimated Zakat
-      estimated_zakat_pending: Shown once the calculation is ready.
-      nisab: Nisab
+      incomplete:
+        title: Incomplete estimate
+        needs_review: Some accounts need your review and are left out until then.
+        missing_data:
+          price: "Sure has no gold or silver price for %{date}. Days without a price are not counted as zero, and a hawl running through them is marked unverified. You can enter a local price for that date."
+          exchange_rate: "A balance on %{date} has no exchange rate into %{currency}. Days without data are not counted as zero, and a hawl running through them is marked unverified."
+        start_unknown: Sure has no data before your current hawl's start date, so it may have started earlier. You can confirm the start date.
+      net_wealth: Net zakatable wealth today
+      net_wealth_hint: Included assets less deducted debts
+      cannot_determine: Cannot be determined today; see the breakdown for the missing data.
+      nisab: Nisab today
       nisab_grams:
         gold: "%{grams} g of 24K gold"
         silver: "%{grams} g of fine silver (alternative)"
       nisab_price_missing: add a price to see the value
-      hawl: Hawl
-      hawl_pending: Hawl tracking arrives with the calculation.
+      hawl: Current hawl
+      hawl_completes: "Completes %{date}"
+      hawl_started: "Started %{date}"
+      hawl_progress: "%{elapsed} days elapsed, %{remaining} days remaining"
+      start_confirmed: Start date confirmed by you
+      continuity_unverified:
+        one: "Unverified on 1 day without data (from %{date})"
+        other: "Unverified on %{count} days without data (from %{date})"
+      may_have_started_earlier: Sure has no data before this date, so the hawl may have started earlier.
+      confirm_start: If your wealth was already at or above the nisab, enter the date it reached it
+      confirm_start_submit: Confirm start date
+      hawl_not_running: Not running
+      below_nisab: Your net zakatable wealth is below the nisab today.
+      ongoing_estimate: Ongoing estimate (as of today)
+      ongoing_estimate_hint: "2.5% of today's net wealth. Not due until the hawl completes on %{date}."
+      no_ongoing_estimate: No hawl is running, or today's net wealth cannot be determined.
+    completed_hawls:
+      title: Completed hawls awaiting review
+      awaiting_review: Awaiting review
+      review: Review and record
+      valuations_confirmed: I have confirmed the market value of each property held for resale on the completion date, or recorded an updated valuation.
+      continuity_confirmed: I confirm my net zakatable wealth stayed at or above the nisab on the days Sure has no data for.
+      record_hint: Recording saves this amount as Zakat due. Later changes to your records do not change a recorded amount.
+      record: Record Zakat due
+      completed_on: "Completed %{date}"
+      started_on: "Started %{date}"
+      start_confirmed: Start date confirmed by you
+      may_have_started_earlier: May have started earlier; Sure has no data before the start date.
+      continuity_unverified:
+        one: "Continuity unverified: 1 day without data (from %{date})"
+        other: "Continuity unverified: %{count} days without data (from %{date})"
+      estimated_due: Estimated Zakat at completion
+      completion_day_missing_data: The completion day has missing data, so no amount can be estimated. Enter a local price for that date.
+      show_breakdown: Breakdown at completion
+      none: "No completed hawl is awaiting review in the last %{years} Hijri years."
+    assessments:
+      title: Recorded Zakat and payments
+      none: No Zakat recorded yet. Record a completed hawl above to track its payments.
+      hawl_completed: "Hawl completed %{date}"
+      recorded_on: "Recorded %{date}"
+      recalculated: "Recalculated from your current records: %{amount}. The recorded amount is unchanged."
+      recalculated_differs: Your current records no longer give a completed hawl on this date. The recorded amount is unchanged.
+      statuses:
+        unpaid: Unpaid
+        partial: Partly paid
+        paid: Paid
+      due: Zakat due
+      paid: Paid
+      remaining: Remaining
+      history: Payment history
+      payment: payment
+      delete_payment: Delete payment
+      linked_expense: "Linked expense: %{name} (%{account}), already reflected in account balances"
+      record_only: "Payment record only: doesn't change any account balance"
+      add_payment: Record a payment
+      kind: Payment type
+      kinds:
+        record_only: Payment record only
+        linked_expense: Link an expense transaction
+      record_only_help: Use this for a payment made outside the accounts you track in Sure. If the money left a tracked account, add an expense transaction to it and link that instead, so the balance is right.
+      linked_expense_help: The amount and date are taken from the transaction. It already lowered your account balance, so it is not deducted again.
+      amount: "Amount (%{currency})"
+      paid_on: Date paid
+      expense: Expense transaction
+      choose_expense: Choose an expense
+      expense_option: "%{date} · %{name} · %{amount} (%{account})"
+      note: Note
+      save_payment: Save payment
     account_group:
       titles:
         cash: Cash and savings
@@ -65,38 +173,79 @@ en:
       gold_detail: "%{karat}K · %{grams} g"
       silver_detail: "%{purity}‰ · %{grams} g"
       edit_details: Edit Zakat details for %{name}
+      zakat_value: "Zakat value: %{value}"
+      zakat_value_hint: Pure metal weight × the latest dated price. Your account balance in Sure is not changed.
+      sure_balance: "Sure balance: %{value}"
     breakdown:
-      title: Calculation breakdown
-      zakatable_assets: Zakatable assets
-      eligible_debts: Less eligible debts
-      net_wealth: Net zakatable wealth
+      as_of_today: "Ongoing estimate as of %{date}"
+      as_of_completed: "Completed-hawl estimate on %{date}"
+      incomplete: Some values on this date cannot be determined, so the total is incomplete and no Zakat is estimated.
+      cash: Cash and savings
+      property: Property held for resale
+      valued_on: "Latest valuation: %{date}"
+      no_valuation: No valuation recorded
+      review_valuation: Before relying on this estimate, confirm each property's market value on the completion date, or record an updated valuation.
+      update_valuation: "Review the valuation of %{name}"
+      metals: Gold and silver
+      pure_weight: "%{grams} g pure"
+      per_gram: "%{price} per gram"
+      no_price: No price
+      no_exchange_rate: No exchange rate
+      debts: Deducted debts
+      debt_choice:
+        full: "Full balance (%{balance})"
+        amount: "Fixed amount, up to the balance (%{balance})"
+      assets_total: Included assets
+      debts_total: Deducted debts
+      net: Net zakatable wealth
       nisab: Nisab (%{grams} g %{metal})
-      metals:
+      nisab_metals:
         gold: gold
         silver: silver
-      estimated_zakat: Estimated Zakat (2.5%)
-      pending: The calculation will fill in these figures once it is ready.
+      zakat: "Estimated Zakat (%{rate})"
+      below_nisab: Below the nisab
+      cannot_determine: Cannot be determined
+      excluded:
+        one: Not included (1 account)
+        other: "Not included (%{count} accounts)"
     metal_prices:
       title: Metal prices
       manage: Manage prices
-      subtitle: Per gram, in %{currency}.
+      subtitle: Per gram, in %{currency}. Updated once a day.
+      automatic_off: Daily prices are off. Set METALPRICE_API_KEY to import them; until then, enter local prices with Manage prices.
+      attribution_html: "Market prices: %{link}"
       metals:
         gold: Gold
         silver: Silver
       karat: "%{karat}K"
       fine_silver: Fine silver
       sources:
-        provider: Market rate
-        manual: Entered manually
+        market: Daily market price (MetalpriceAPI)
+        manual: Your local market price
+      per_troy_ounce: "%{price} per troy ounce"
+      stale: Stale
       today: today
       age:
         one: "%{count} day old"
         other: "%{count} days old"
       missing: No price yet
+  zakat_assessments:
+    create:
+      success: Zakat due recorded
+      not_assessable: This hawl cannot be recorded because its amount cannot be estimated.
+      already_recorded: This hawl is already recorded.
+      valuations_confirmed: Confirm the property valuations before recording.
+      continuity_confirmed: Confirm your wealth on the days without data before recording.
+  zakat_payments:
+    create:
+      success: Payment saved
+      expense_not_found: Choose one of your expense transactions.
+    destroy:
+      success: Payment deleted
   zakat_metal_prices:
     index:
       title: Metal prices
-      subtitle: Enter the price per gram of pure metal (24K gold, fine silver) in %{currency}. The latest price on or before each date is used.
+      subtitle: Market prices are imported once a day. To use your local market price for a date instead, enter it per gram of pure metal (24K gold, fine silver) in %{currency}. It replaces the market price for that date only.
       metals:
         gold: Gold (24K)
         silver: Silver (fine)

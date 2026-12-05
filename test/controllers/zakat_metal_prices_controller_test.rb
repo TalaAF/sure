@@ -68,6 +68,20 @@ class ZakatMetalPricesControllerTest < ActionDispatch::IntegrationTest
     assert_select "#zakat_nisab", text: /10,200/
   end
 
+  test "a gold row shows its Zakat value next to the unchanged Sure balance" do
+    account = accounts(:other_asset)
+    account.create_zakat_asset_profile!(metal: "gold", weight_grams: 10, karat: 21, purpose: "savings", ownership: "sole")
+    @family.zakat_metal_prices.create!(metal: "gold", date: Date.current, price_per_gram: 120, currency: @family.currency)
+    balance_before = account.reload.balance
+
+    get zakat_path
+
+    row = "#zakat_account_#{account.id}"
+    assert_select row, text: /#{Regexp.escape(I18n.t("zakat.account_row.zakat_value", value: ""))}\D*1,050/
+    assert_select row, text: /#{Regexp.escape(I18n.t("zakat.account_row.sure_balance", value: ""))}/
+    assert_equal balance_before, account.reload.balance
+  end
+
   test "the zakat page shows each price with its source, date and age, or that it is missing" do
     @family.zakat_metal_prices.create!(metal: "gold", date: Date.current - 3, price_per_gram: 95, currency: @family.currency)
 

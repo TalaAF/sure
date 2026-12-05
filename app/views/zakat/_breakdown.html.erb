@@ -1,15 +1,106 @@
-<%# locals: (overview:) %>
-<% nisab = overview.nisab %>
-<%= render DS::Card.new(id: "zakat_breakdown") do %>
-  <h2 class="text-sm font-medium text-primary mb-3"><%= t(".title") %></h2>
-  <dl class="space-y-2 text-sm">
-    <%= render DS::DetailRow.new(label: t(".zakatable_assets"), value: "—") %>
-    <%= render DS::DetailRow.new(label: t(".eligible_debts"), value: "—") %>
-    <%= render DS::DetailRow.new(label: t(".net_wealth"), value: "—") %>
-    <%= render DS::DetailRow.new(label: t(".nisab", grams: nisab.grams, metal: t(".metals.#{nisab.basis}"))) do |row| %>
-      <% row.with_value do %><span class="tabular-nums privacy-sensitive"><%= nisab.value ? format_money(nisab.value) : "—" %></span><% end %>
+<%# locals: (breakdown:, completed: false) %>
+<% money_class = "tabular-nums privacy-sensitive" %>
+<div class="space-y-4 text-sm">
+  <p class="text-xs text-secondary"><%= t(completed ? ".as_of_completed" : ".as_of_today", date: zakat_date(breakdown.date)) %></p>
+
+  <% unless breakdown.complete? %>
+    <%= render DS::Alert.new(variant: :warning, message: t(".incomplete")) %>
+  <% end %>
+
+  <% if breakdown.cash.any? %>
+    <div>
+      <p class="text-xs font-medium text-primary mb-1"><%= t(".cash") %></p>
+      <dl class="space-y-1">
+        <% breakdown.cash.each do |line| %>
+          <%= render DS::DetailRow.new(label: line.account.name, value_class: money_class,
+                                       value: line.value ? format_money(line.value) : t(".no_exchange_rate")) %>
+        <% end %>
+      </dl>
+    </div>
+  <% end %>
+
+  <% if breakdown.property.any? %>
+    <div>
+      <p class="text-xs font-medium text-primary mb-1"><%= t(".property") %></p>
+      <dl class="space-y-1">
+        <% breakdown.property.each do |line| %>
+          <%= render DS::DetailRow.new(label: line.account.name, value_class: money_class,
+                                       value: line.value ? format_money(line.value) : t(".no_exchange_rate")) %>
+          <p class="text-xs text-secondary">
+            <%= line.valued_on ? t(".valued_on", date: format_date(line.valued_on)) : t(".no_valuation") %>
+          </p>
+        <% end %>
+      </dl>
+      <% if completed %>
+        <div class="mt-2 space-y-1">
+          <%= render DS::Alert.new(variant: :info, message: t(".review_valuation")) %>
+          <% breakdown.property.each do |line| %>
+            <%= render DS::Link.new(text: t(".update_valuation", name: line.account.name), href: account_path(line.account)) %>
+          <% end %>
+        </div>
+      <% end %>
+    </div>
+  <% end %>
+
+  <% if breakdown.metals.any? %>
+    <div>
+      <p class="text-xs font-medium text-primary mb-1"><%= t(".metals") %></p>
+      <dl class="space-y-1">
+        <% breakdown.metals.each do |line| %>
+          <%= render DS::DetailRow.new(label: line.account.name, value_class: money_class,
+                                       value: line.value ? format_money(line.value) : t(".no_price")) %>
+          <p class="text-xs text-secondary">
+            <%= t(".pure_weight", grams: number_with_precision(line.pure_grams, precision: 3, strip_insignificant_zeros: true)) %>
+            <% if line.price %>
+              × <%= t(".per_gram", price: format_money(line.price.per_gram)) %> (<%= zakat_price_source(line.price) %>)
+            <% end %>
+          </p>
+        <% end %>
+      </dl>
+    </div>
+  <% end %>
+
+  <% if breakdown.debts.any? %>
+    <div>
+      <p class="text-xs font-medium text-primary mb-1"><%= t(".debts") %></p>
+      <dl class="space-y-1">
+        <% breakdown.debts.each do |line| %>
+          <%= render DS::DetailRow.new(label: line.account.name, value_class: money_class,
+                                       value: line.deducted ? "−#{format_money(line.deducted)}" : t(".no_exchange_rate")) %>
+          <p class="text-xs text-secondary">
+            <%= t(".debt_choice.#{line.choice}", balance: format_money(line.balance)) %>
+          </p>
+        <% end %>
+      </dl>
+    </div>
+  <% end %>
+
+  <dl class="space-y-1 border-t border-primary pt-3">
+    <%= render DS::DetailRow.new(label: t(".assets_total"), value: format_money(breakdown.assets_total), value_class: money_class) %>
+    <%= render DS::DetailRow.new(label: t(".debts_total"), value: "−#{format_money(breakdown.debts_total)}", value_class: money_class) %>
+    <%= render DS::DetailRow.new(label: t(".net"), value: format_money(breakdown.net), value_class: "#{money_class} font-medium") %>
+    <%= render DS::DetailRow.new(label: t(".nisab", grams: breakdown.calculation.nisab_grams, metal: t(".nisab_metals.#{breakdown.calculation.nisab_basis}")),
+                                 value: breakdown.nisab ? format_money(breakdown.nisab) : t(".no_price"), value_class: money_class) %>
+    <% if breakdown.nisab_price %>
+      <p class="text-xs text-secondary"><%= t(".per_gram", price: format_money(breakdown.nisab_price.per_gram)) %> (<%= zakat_price_source(breakdown.nisab_price) %>)</p>
     <% end %>
-    <%= render DS::DetailRow.new(label: t(".estimated_zakat"), value: "—") %>
+    <%= render DS::DetailRow.new(label: t(".zakat", rate: number_to_percentage(Zakat::Rules::RATE * 100, precision: 1)),
+                                 value: breakdown.zakat ? format_money(breakdown.zakat) : t(breakdown.complete? ? ".below_nisab" : ".cannot_determine"),
+                                 value_class: "#{money_class} font-medium") %>
   </dl>
-  <p class="text-xs text-secondary mt-3"><%= t(".pending") %></p>
-<% end %>
+
+  <% if breakdown.excluded.any? %>
+    <%= render DS::Disclosure.new(title: t(".excluded", count: breakdown.excluded.size)) do %>
+      <dl class="space-y-1">
+        <% breakdown.excluded.each do |row| %>
+          <%= render DS::DetailRow.new(label: row.account.name) do |detail| %>
+            <% detail.with_value do %>
+              <span class="text-xs text-secondary"><%= t("zakat.reasons.#{row.classification.reason}") %></span>
+              <%= zakat_status_pill(row.classification.status) %>
+            <% end %>
+          <% end %>
+        <% end %>
+      </dl>
+    <% end %>
+  <% end %>
+</div>

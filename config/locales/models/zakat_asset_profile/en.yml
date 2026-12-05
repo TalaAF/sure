@@ -4,6 +4,8 @@ en:
     attributes:
       zakat_asset_profile:
         acquired_on: Acquisition date
+        debt_deduction: Debt deduction
+        debt_deduction_amount: Amount to deduct
         karat: Karat
         metal: Precious metal
         ownership: Ownership

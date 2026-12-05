@@ -31,6 +31,7 @@ class User < ApplicationRecord
   has_many :web_push_subscriptions, dependent: :destroy
   has_many :webauthn_credentials, dependent: :destroy
   has_many :mobile_devices, dependent: :destroy
+  has_many :zakat_assessments, dependent: :destroy
   has_many :invitations, foreign_key: :inviter_id, dependent: :destroy
   has_many :impersonator_support_sessions, class_name: "ImpersonationSession", foreign_key: :impersonator_id, dependent: :destroy
   has_many :impersonated_support_sessions, class_name: "ImpersonationSession", foreign_key: :impersonated_id, dependent: :destroy
@@ -1060,6 +1061,20 @@ class User < ApplicationRecord
   # benchmark the user can choose.
   def zakat_nisab_basis
     preferences&.dig("zakat_nisab_basis").presence_in(Zakat::Rules::NISAB_BASES) || "gold"
+  end
+
+  # Personal-use jewellery is exempt by default; the user can choose to
+  # include it.
+  def zakat_include_personal_jewellery?
+    preferences&.dig("zakat_include_personal_jewellery") == true
+  end
+
+  # The hawl start date the user confirmed for the days before Sure has data.
+  def zakat_hawl_start_confirmed_on
+    value = preferences&.dig("zakat_hawl_start_confirmed_on")
+    Date.iso8601(value) if value.present?
+  rescue Date::Error
+    nil
   end
 
   private

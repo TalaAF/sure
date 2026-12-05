@@ -1,5 +1,5 @@
-<%# locals: (nisab:) %>
-<div class="space-y-1 text-right">
+<%# locals: (nisab:, include_jewellery:) %>
+<div class="space-y-2 text-right">
   <%= render DS::SegmentedControl.new(aria_label: t(".label")) do |control| %>
     <% Zakat::Rules::NISAB_BASES.each do |basis| %>
       <% control.with_segment(t(".bases.#{basis}"), active: nisab.basis == basis,
@@ -7,4 +7,14 @@
     <% end %>
   <% end %>
   <p class="text-xs text-secondary"><%= t(".hints.#{nisab.basis}") %></p>
+
+  <div id="zakat_jewellery_setting">
+    <%= render DS::SegmentedControl.new(aria_label: t(".jewellery.label")) do |control| %>
+      <% [ false, true ].each do |included| %>
+        <% control.with_segment(t(".jewellery.#{included ? "include" : "exclude"}"), active: include_jewellery == included,
+                                href: zakat_path(include_personal_jewellery: included), data: { turbo_method: :patch }) %>
+      <% end %>
+    <% end %>
+    <p class="text-xs text-secondary mt-1"><%= t(".jewellery.hint") %></p>
+  </div>
 </div>

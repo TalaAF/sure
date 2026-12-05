@@ -1,0 +1,15 @@
+---
+en:
+  activerecord:
+    attributes:
+      zakat_payment:
+        amount: Amount
+        entry: Expense transaction
+        paid_on: Date paid
+    errors:
+      models:
+        zakat_payment:
+          attributes:
+            entry:
+              invalid: must be one of your expense transactions
+              no_exchange_rate: has no stored exchange rate into the Zakat currency on its date

@@ -6,56 +6,81 @@ class Zakat::MetalPriceTest < ActiveSupport::TestCase
     @date = Date.new(2026, 11, 1)
   end
 
-  test "converts a stored XAU rate per troy ounce to a price per gram" do
-    ExchangeRate.create!(from_currency: "XAU", to_currency: "USD", date: @date, rate: BigDecimal("3110.34768"))
+  test "converts a stored market rate per troy ounce to a price per gram" do
+    market_price("XAU", @date - 1, "3110.34768")
 
     price = find("gold")
 
-    assert_equal :provider, price.source
-    assert_equal @date, price.date
-    assert_equal BigDecimal("100"), price.per_gram.amount
-    assert_equal "USD", price.per_gram.currency.iso_code
+    assert_equal [ :market, @date - 1, BigDecimal("100"), "USD" ], [ price.source, price.date, price.per_gram.amount, price.per_gram.currency.iso_code ]
+    assert_equal BigDecimal("3110.34768"), price.per_troy_ounce.amount
+    assert_equal 1, price.age_in_days(@date)
   end
 
-  test "uses a manual price when no provider rate is stored" do
-    manual_price("silver", @date - 3, "1.25")
+  test "the price card shows the most recent price, a local one first on the same day" do
+    market_price("XAU", @date - 5, "3000")
+    manual_price("gold", @date - 3, "75")
+    assert_equal [ :manual, @date - 3 ], [ find("gold").source, find("gold").date ]
 
-    price = find("silver")
+    market_price("XAU", @date, "3110.34768")
+    assert_equal :market, find("gold").source
 
-    assert_equal [ :manual, @date - 3, BigDecimal("1.25") ], [ price.source, price.date, price.per_gram.amount ]
-    assert_equal 3, price.age_in_days(@date)
+    manual_price("gold", @date, "80")
+    assert_equal :manual, find("gold").source
   end
 
-  test "the most recent price wins, whatever its source" do
-    ExchangeRate.create!(from_currency: "XAU", to_currency: "USD", date: @date - 30, rate: 2000)
-    manual_price("gold", @date - 2, "75")
+  test "converts the USD price at Sure's stored USD rate on or before the price's date" do
+    market_price("XAU", @date - 1, "3110.34768")
+    ExchangeRate.create!(from_currency: "USD", to_currency: "ILS", date: @date - 3, rate: BigDecimal("3.5"))
+    ExchangeRate.create!(from_currency: "USD", to_currency: "ILS", date: @date, rate: 9)
 
-    assert_equal [ :manual, BigDecimal("75") ], [ find("gold").source, find("gold").per_gram.amount ]
+    price = Zakat::MetalPrice.find(family: @family, metal: "gold", currency: "ILS", date: @date)
+
+    assert_equal [ :market, @date - 1, BigDecimal("350"), "ILS" ], [ price.source, price.date, price.per_gram.amount, price.per_gram.currency.iso_code ]
   end
 
-  test "on the same day the provider's price is used" do
-    ExchangeRate.create!(from_currency: "XAU", to_currency: "USD", date: @date, rate: BigDecimal("3110.34768"))
-    manual_price("gold", @date, "75")
+  test "has no market price in a currency without a stored USD rate" do
+    market_price("XAU", @date - 1, "3110.34768")
 
-    assert_equal :provider, find("gold").source
+    assert_nil Zakat::MetalPrice.find(family: @family, metal: "gold", currency: "ILS", date: @date)
   end
 
-  test "ignores prices after the date and prices in other currencies" do
-    ExchangeRate.create!(from_currency: "XAU", to_currency: "USD", date: @date + 1, rate: 2000)
+  test "an assessment uses a local price only for its exact date, otherwise a market price up to three days old" do
+    market_price("XAU", @date - 3, "3110.34768")
+    manual_price("gold", @date - 1, "75")
+
+    assert_equal [ :market, @date - 3 ], assessment("gold").then { |p| [ p.source, p.date ] }
+
+    manual_price("gold", @date, "80")
+    assert_equal [ :manual, BigDecimal("80") ], assessment("gold").then { |p| [ p.source, p.per_gram.amount ] }
+  end
+
+  test "an assessment does not use a stale market price, though the price card still shows it" do
+    market_price("XAU", @date - 4, "3110.34768")
+
+    assert_nil assessment("gold")
+    assert find("gold").stale?(@date)
+  end
+
+  test "never uses a later price or a price in another currency" do
+    market_price("XAU", @date + 1, "3000")
     manual_price("gold", @date + 1, "75")
     manual_price("gold", @date - 1, "300", currency: "ILS")
 
     assert_nil find("gold")
+    assert_nil assessment("gold")
+  end
+
+  test "is stale after three days" do
+    market_price("XAG", @date - 4, "31.1034768")
+
+    assert find("silver").stale?(@date)
+    assert_not find("silver").stale?(@date - 1)
   end
 
   test "the cash nisab is 85 grams of gold at the gold price" do
     manual_price("gold", @date, "100.5")
 
     assert_equal BigDecimal("8542.5"), find("gold").cash_nisab.amount
-    assert_raises(ArgumentError) do
-      manual_price("silver", @date, "1")
-      find("silver").cash_nisab
-    end
   end
 
   test "values a holding by its pure grams without floating point" do
@@ -71,6 +96,14 @@ class Zakat::MetalPriceTest < ActiveSupport::TestCase
   private
     def find(metal)
       Zakat::MetalPrice.find(family: @family, metal: metal, currency: "USD", date: @date)
+    end
+
+    def assessment(metal)
+      Zakat::MetalPrice.for_assessment(family: @family, metal: metal, currency: "USD", date: @date)
+    end
+
+    def market_price(code, date, per_troy_ounce)
+      ExchangeRate.create!(from_currency: code, to_currency: "USD", date: date, rate: BigDecimal(per_troy_ounce))
     end
 
     def manual_price(metal, date, amount, currency: "USD")

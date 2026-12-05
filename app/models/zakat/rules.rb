@@ -8,9 +8,8 @@ module Zakat::Rules
   CASH_NISAB_GOLD_GRAMS = 85
   NISAB_GOLD_KARAT = 24
 
-  # An alternative benchmark only, not the official Palestinian cash nisab.
-  # Decision 1/94/4 states the silver nisab as 200 dirham; 595 g is the
-  # common gram conversion and has no documented source here yet.
+  # Israa magazine 116, p. 55: 200 dirham at 2.975 g each (595 g). An
+  # alternative benchmark only; the official Palestinian cash nisab is gold.
   SILVER_NISAB_GRAMS = 595
   NISAB_BASES = %w[gold silver].freeze
 
@@ -23,6 +22,8 @@ module Zakat::Rules
     rate: "https://www.darifta.ps/fatawa/showfatwa.php?subfatwa=حكم+زكاة+مال+تم+العثور+عليه+لاحقًا",
     # Cash nisab (above).
     cash_nisab: "https://www.darifta.ps/majles/show.php?id=310",
+    # Silver nisab in grams (above).
+    silver_nisab: "https://www.darifta.ps/israamagazine/116/116/files/israa-116.pdf#page=56",
     # al-Nawawi, al-Majmu' 6/19-20: the nisab must be held for the whole hawl.
     # If it drops below at any moment the hawl breaks, and a new hawl starts
     # once the nisab is complete again.
@@ -41,8 +42,9 @@ module Zakat::Rules
     # adornment, within customary limits, and not kept as savings.
     jewellery_exemption: "https://darifta.ps/press/zakah/zaka.pdf#page=40",
     # Council decision 2/95 (23 Feb 2012): currently payable debts and the
-    # annual installment are deducted before the nisab is assessed. Applied in
-    # Task 7; the installment period and interest treatment are still pending.
+    # annual installment are deducted before the nisab is assessed. The
+    # installment period and interest treatment are not defined, so the user
+    # chooses what to deduct per liability (ZakatAssetProfile).
     debt_deduction: "https://www.darifta.ps/majles/show.php?id=189"
   }.freeze
 end

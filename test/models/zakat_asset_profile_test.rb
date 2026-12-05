@@ -8,11 +8,13 @@ class ZakatAssetProfileTest < ActiveSupport::TestCase
     end
   end
 
-  test "ownership left blank means unconfirmed" do
+  test "ownership left blank keeps the sole-ownership assumption; only shared is shared" do
     profile = ZakatAssetProfile.new(account: accounts(:depository), ownership: "")
 
     assert profile.valid?
     assert_nil profile.ownership
+    assert_not profile.shared?
+    assert ZakatAssetProfile.new(ownership: "shared").shared?
   end
 
   test "investment, crypto and vehicle accounts are not supported" do
@@ -40,8 +42,11 @@ class ZakatAssetProfileTest < ActiveSupport::TestCase
     assert profile.errors.of_kind?(:purity_permille, :present)
 
     profile.purity_permille = nil
-    profile.karat = 25
+    profile.karat = 20
     assert_not profile.valid?
+
+    profile.karat = 9
+    assert profile.valid?
 
     profile.karat = 21
     profile.weight_grams = nil
@@ -82,5 +87,20 @@ class ZakatAssetProfileTest < ActiveSupport::TestCase
     assert_not ZakatAssetProfile.new(account: accounts(:other_asset), weight_grams: 10).valid?
     assert_not ZakatAssetProfile.new(account: accounts(:property), acquired_on: Date.current + 1).valid?
     assert_not ZakatAssetProfile.new(account: accounts(:depository), acquired_on: Date.current).valid?
+  end
+
+  test "debt choices apply to liabilities only, and a fixed amount must be positive" do
+    assert ZakatAssetProfile.new(account: accounts(:loan), debt_deduction: "full").valid?
+    assert ZakatAssetProfile.new(account: accounts(:loan), debt_deduction: "amount", debt_deduction_amount: 500).valid?
+    assert_not ZakatAssetProfile.new(account: accounts(:loan), debt_deduction: "amount").valid?
+    assert_not ZakatAssetProfile.new(account: accounts(:loan), debt_deduction: "none", debt_deduction_amount: 500).valid?
+    assert_not ZakatAssetProfile.new(account: accounts(:loan), debt_deduction: "half").valid?
+    assert_not ZakatAssetProfile.new(account: accounts(:depository), debt_deduction: "full").valid?
+  end
+
+  test "credit cards are deducted in full by default; other liabilities have no default" do
+    assert_equal "full", ZakatAssetProfile.new(account: accounts(:credit_card)).effective_debt_deduction
+    assert_equal "none", ZakatAssetProfile.new(account: accounts(:credit_card), debt_deduction: "none").effective_debt_deduction
+    assert_nil ZakatAssetProfile.new(account: accounts(:loan)).effective_debt_deduction
   end
 end

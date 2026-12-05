@@ -57,6 +57,14 @@ class Provider::Registry
         Provider::TwelveData.new(api_key)
       end
 
+      def metalprice_api
+        api_key = ENV["METALPRICE_API_KEY"]
+
+        return nil unless api_key.present?
+
+        Provider::MetalpriceApi.new(api_key)
+      end
+
       def plaid_us
         Provider::PlaidAdapter.ensure_configuration_loaded
         config = Rails.application.config.plaid

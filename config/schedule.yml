@@ -53,6 +53,13 @@ sync_property_valuations:
   queue: "scheduled"
   description: "Refreshes AVM property valuations once a month (providers enforce tight monthly request caps)"
 
+import_zakat_metal_prices:
+  cron: "30 0 * * *" # daily at 00:30 UTC, after MetalpriceAPI publishes the previous day's price (00:05 GMT)
+  class: "ImportZakatMetalPricesJob"
+  active_job: true
+  queue: "scheduled"
+  description: "Imports daily gold and silver prices from MetalpriceAPI in USD for Zakat users (one request per metal a day)"
+
 clean_data:
   cron: "0 3 * * *" # daily at 3:00 AM
   class: "DataCleanerJob"

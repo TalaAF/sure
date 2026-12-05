@@ -20,10 +20,13 @@
     <div class="text-right">
       <% if profile&.metal %>
         <% if metal_price && profile.pure_grams %>
-          <p class="text-sm text-primary tabular-nums privacy-sensitive"><%= format_money(metal_price.value_of(profile.pure_grams)) %></p>
+          <p class="text-sm text-primary tabular-nums privacy-sensitive" title="<%= t(".zakat_value_hint") %>">
+            <%= t(".zakat_value", value: format_money(metal_price.value_of(profile.pure_grams))) %>
+          </p>
         <% else %>
-          <p class="text-sm text-subdued tabular-nums">—</p>
+          <p class="text-sm text-subdued tabular-nums"><%= t(".zakat_value", value: "—") %></p>
         <% end %>
+        <p class="text-xs text-secondary tabular-nums privacy-sensitive"><%= t(".sure_balance", value: format_money(account.balance_money)) %></p>
       <% else %>
         <p class="text-sm text-primary tabular-nums privacy-sensitive"><%= format_money(account.balance_money) %></p>
       <% end %>

@@ -32,8 +32,10 @@ class AccountZakatProfilesController < ApplicationController
 
     def profile_params
       attrs = params.require(:zakat_asset_profile).permit(
-        :ownership, :purpose, :metal, :weight_grams, :karat, :purity_permille, :acquired_on
+        :ownership, :purpose, :metal, :weight_grams, :karat, :purity_permille, :acquired_on,
+        :debt_deduction, :debt_deduction_amount
       )
+      attrs[:debt_deduction_amount] = nil if attrs.key?(:debt_deduction) && attrs[:debt_deduction] != "amount"
       clear_fields_for_other_metals(attrs)
     end
 

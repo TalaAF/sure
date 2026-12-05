@@ -1,6 +1,6 @@
-# A gold or silver price a family enters by hand, per gram of pure metal (24K
-# gold or fine silver), for days the exchange-rate provider has no XAU or XAG
-# rate. See Zakat::MetalPrice for how prices are chosen.
+# A local market price for gold or silver that a family enters by hand, per
+# gram of pure metal (24K gold or fine silver). It overrides the automatic
+# prices for its date. See Zakat::MetalPrice for how prices are chosen.
 class ZakatMetalPrice < ApplicationRecord
   belongs_to :family
 
