@@ -42,6 +42,13 @@ en:
         unverified: Hawl needs verification
         below_nisab: Below nisab
         undetermined: Cannot be determined
+    reminders:
+      upcoming: "Your Hawl is expected to end on %{date}."
+      near_nisab: Your wealth was within 10% above Nisab at the last check.
+      interrupted: "Your wealth fell below Nisab on %{date}, ending your Hawl. A new Hawl starts when your wealth reaches Nisab again."
+      completed: "Your Hawl ended on %{date}. Review the estimate before recording it."
+      review: Review completed Hawls
+      view: View Zakat details
     hero:
       estimated_zakat: Estimated annual Zakat
       no_estimate: No estimate

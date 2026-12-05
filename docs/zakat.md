@@ -211,6 +211,10 @@ Outside scope is **not** the same as exempt.
 
 Trade inventory, merchandise and other business assets are outside the calculation scope; there is no account type for them. Only property held for resale is included as a commercial asset.
 
+## Zakat reminders
+
+Sure checks once a day for opted-in users. The Overview shows an alert when a Hawl is expected to end in 30 or 7 days, wealth first comes within 10% above Nisab, a known drop below Nisab interrupts a Hawl, or a completed estimate is ready to review. Alerts appear once, and another Nisab warning can appear after wealth rises above that range and later returns to it. Missing data cannot trigger an interruption alert.
+
 ## Recording Zakat due and payments
 
 Payment tracking is kept separate from hawl tracking. From an eligible transaction’s details, use **Apply to Zakat assessment** and choose the recorded Hawl. Sure uses the existing amount and date. Categories and tags remain optional and never credit an assessment automatically. You can still link an expense from the assessment or record a payment made outside Sure. Recording multiple payments keeps an accurate history. It does not create an installment plan or change when Zakat is due.

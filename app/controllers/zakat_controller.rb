@@ -9,6 +9,7 @@ class ZakatController < ApplicationController
     @breadcrumbs = [ [ t("breadcrumbs.home"), root_path ], [ t("breadcrumbs.zakat"), nil ] ]
     @tab = params[:tab].presence_in(TABS) || TABS.first
     @overview.remember_completed_hawls
+    @zakat_reminders = Zakat::Reminders.new(Current.user).take_pending if @tab == "overview"
   end
 
   # Dialogs opened from the page into the modal frame.

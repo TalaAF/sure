@@ -121,6 +121,10 @@ class Zakat::Calculation
     interruption.present? && interruption <= end_date
   end
 
+  def interrupted_on
+    result[:interrupted_on]
+  end
+
   def current_hawl
     result[:current]
   end
@@ -260,6 +264,7 @@ class Zakat::Calculation
     def scan
       completed = []
       below_nisab_days = []
+      interrupted_on = nil
       hawl = nil
       known_since = nil
       below_on = nil
@@ -290,6 +295,7 @@ class Zakat::Calculation
         known_since ||= date
         nisab = price&.value_of(nisab_grams)
         if nisab.nil? || day_net < nisab.amount
+          interrupted_on = date if hawl && nisab
           hawl = nil
           below_on = date
           below_nisab_days << date
@@ -311,7 +317,7 @@ class Zakat::Calculation
                     unverified_days: hawl[:unverified], first_unverified_on: hawl[:first_unverified], as_of: as_of)
       end
 
-      { completed:, current:, gap:, below_nisab_days:, confirmable: hawl&.dig(:confirmable) }
+      { completed:, current:, gap:, below_nisab_days:, interrupted_on:, confirmable: hawl&.dig(:confirmable) }
     end
 
     def today_gap?(gap)

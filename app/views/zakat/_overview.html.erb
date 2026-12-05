@@ -1,5 +1,8 @@
 <%# locals: (overview:) %>
 <div class="space-y-4">
+  <% if @zakat_reminders.present? %>
+    <%= render "zakat/reminders", reminders: @zakat_reminders %>
+  <% end %>
   <%= render "zakat/hero", overview: overview %>
   <%= render "zakat/calculation", overview: overview %>
 

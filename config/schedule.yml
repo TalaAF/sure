@@ -60,6 +60,13 @@ import_zakat_metal_prices:
   queue: "scheduled"
   description: "Imports daily gold and silver prices for Zakat and fills recent gaps within the free-plan limits"
 
+check_zakat_reminders:
+  cron: "0 2 * * *"
+  class: "CheckZakatRemindersJob"
+  active_job: true
+  queue: "scheduled"
+  description: "Checks for Zakat alerts for users who enabled tracking"
+
 clean_data:
   cron: "0 3 * * *" # daily at 3:00 AM
   class: "DataCleanerJob"

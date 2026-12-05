@@ -35,6 +35,20 @@ class ZakatControllerTest < ActionDispatch::IntegrationTest
     assert_select "a[href='#{zakat_path}']"
   end
 
+  test "shows queued reminders once on Overview with a link to review completed Hawls" do
+    set_preferences(preview: true, zakat: true)
+    @user.update!(preferences: @user.preferences.merge("zakat_reminders" => { "pending" => { "completed" => Date.current.iso8601 } }))
+
+    get zakat_path(tab: "assets")
+    assert_select "#zakat_reminders", count: 0
+
+    get zakat_path
+    assert_select "#zakat_reminders a[href=?]", zakat_path(tab: "history", anchor: "zakat_completed_hawls")
+
+    get zakat_path
+    assert_select "#zakat_reminders", count: 0
+  end
+
   test "the page splits overview, assets and history into tabs with the limitations on demand" do
     set_preferences(preview: true, zakat: true)
 

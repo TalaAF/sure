@@ -1,0 +1,13 @@
+<%# locals: (reminders:) %>
+<div id="zakat_reminders" class="space-y-2">
+  <% reminders.each do |kind, date| %>
+    <%= render DS::Alert.new(variant: %w[near_nisab interrupted].include?(kind) ? :warning : :info) do %>
+      <p><%= t(".#{kind}", date: format_date(Date.iso8601(date))) %></p>
+      <% if kind == "completed" %>
+        <%= render DS::Link.new(text: t(".review"), href: zakat_path(tab: "history", anchor: "zakat_completed_hawls")) %>
+      <% else %>
+        <%= render DS::Link.new(text: t(".view"), href: zakat_path(tab: "overview", anchor: kind == "near_nisab" ? "zakat_nisab" : "zakat_hero")) %>
+      <% end %>
+    <% end %>
+  <% end %>
+</div>
