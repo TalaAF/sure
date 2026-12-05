@@ -2,11 +2,9 @@
 # and XAG→USD exchange rates per troy ounce, one row per day the API
 # publishes. Stored prices are kept, so history builds up day by day.
 #
-# The free plan serves only the last 30 days, so the first run (and a run
-# after a long outage) fetches at most that window; earlier days stay without
-# a price. Later runs fetch from the first missing date in that window: two
-# requests a day, one per metal. A date's price is final from 00:05 GMT the
-# next day, so imports stop at yesterday.
+# Fetch recent gaps first and use at most one extra request to recover
+# older dates. Each request covers up to five days for one metal. At three
+# requests per daily run, a 31-day month uses at most 93 requests.
 #
 # It also imports Sure's USD exchange rate into each Zakat user's currency for
 # the same window, through Sure's configured exchange-rate provider, so prices
@@ -47,16 +45,38 @@ class Zakat::MetalPriceImporter
       window = earliest_date..end_date
       stored = ExchangeRate.where(from_currency: CODES, to_currency: "USD", date: window)
         .pluck(:from_currency, :date).to_set
-      start_date = window.find { |date| CODES.any? { |code| !stored.include?([ code, date ]) } }
-      return unless start_date
 
-      response = provider.fetch_daily_prices(start_date: start_date, end_date: end_date)
-      return report_failure(response.error, start_date) unless response.success?
+      days_per_request = Provider::MetalpriceApi::FREE_TIMEFRAME_DAYS
+      older_gaps = {}
+      CODES.each do |code|
+        missing = window.reject { |date| stored.include?([ code, date ]) }
+        next if missing.empty?
 
-      rows = response.data.map do |price|
-        { from_currency: price.metal, to_currency: "USD", date: price.date, rate: price.per_troy_ounce }
+        latest = missing.last
+        recent, older = missing.partition { |date| date > latest - days_per_request }
+        import_window(code, recent.first..latest)
+        older_gaps[code] = older if older.any?
       end
-      ExchangeRate.upsert_all(rows, unique_by: %i[from_currency to_currency date]) if rows.any?
+
+      # Alternate priority so persistent gaps in one metal cannot starve the other.
+      code = CODES.rotate(end_date.jd % CODES.size).find { |metal| older_gaps.key?(metal) }
+      if code
+        first = older_gaps.fetch(code).first
+        last = older_gaps.fetch(code).take_while { |date| date < first + days_per_request }.last
+        import_window(code, first..last)
+      end
+    end
+
+    def import_window(code, dates)
+      response = provider.fetch_daily_prices(start_date: dates.begin, end_date: dates.end, metals: [ code ])
+      return report_failure(response.error, dates) unless response.success?
+
+      rows = response.data.filter_map do |price|
+        next unless price.metal == code && dates.cover?(price.date)
+
+        { from_currency: code, to_currency: "USD", date: price.date, rate: price.per_troy_ounce }
+      end
+      ExchangeRate.insert_all(rows, unique_by: %i[from_currency to_currency date]) if rows.any?
     end
 
     def import_usd_rates(currencies)
@@ -70,12 +90,12 @@ class Zakat::MetalPriceImporter
         .select(&:zakat_enabled?).map { |user| user.family.currency }.uniq
     end
 
-    def report_failure(error, start_date)
+    def report_failure(error, dates)
       message = "Could not import gold and silver prices: #{error&.message}"
       Rails.logger.warn(message)
       DebugLogEntry.capture(category: "zakat_metal_prices", level: "warn", message: message,
                             source: self.class.name, provider: provider,
-                            metadata: { start_date: start_date.to_s, end_date: end_date.to_s,
+                            metadata: { start_date: dates.begin.to_s, end_date: dates.end.to_s,
                                         error_class: error&.class&.name, failure_code: error.try(:failure_code) }.compact)
     end
 end

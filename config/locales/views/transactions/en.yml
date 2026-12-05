@@ -76,6 +76,13 @@ en:
       new_transaction: New transaction
     transaction_category:
       set_on_outflow: "The category belongs to the outgoing side of this transfer and can only be changed there"
+    zakat_payment:
+      title: Zakat payment
+      assessment: Recorded assessment
+      choose_assessment: Choose an assessment
+      assessment_option: "Hawl completed %{date} · %{amount} outstanding"
+      linked_assessment: "Applied to the Hawl completed %{date}"
+      apply: Apply to Zakat assessment
     show:
       category_set_on_hidden_outflow: "This is the incoming side of a transfer. Its category belongs to the outgoing side, on an account you cannot access, and can only be changed there."
       category_set_on_outflow: "This is the incoming side of a transfer. Its category belongs to the outgoing side and can only be changed there, so budgets count it once."

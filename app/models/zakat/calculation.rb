@@ -116,6 +116,11 @@ class Zakat::Calculation
     completed_hawls.find { |hawl| hawl.end_date == date }
   end
 
+  def interrupted_between?(start_date, end_date)
+    interruption = result[:below_nisab_days].bsearch { |date| date >= start_date }
+    interruption.present? && interruption <= end_date
+  end
+
   def current_hawl
     result[:current]
   end
@@ -254,6 +259,7 @@ class Zakat::Calculation
 
     def scan
       completed = []
+      below_nisab_days = []
       hawl = nil
       known_since = nil
       below_on = nil
@@ -286,6 +292,7 @@ class Zakat::Calculation
         if nisab.nil? || day_net < nisab.amount
           hawl = nil
           below_on = date
+          below_nisab_days << date
           next
         end
 
@@ -304,7 +311,7 @@ class Zakat::Calculation
                     unverified_days: hawl[:unverified], first_unverified_on: hawl[:first_unverified], as_of: as_of)
       end
 
-      { completed:, current:, gap:, confirmable: hawl&.dig(:confirmable) }
+      { completed:, current:, gap:, below_nisab_days:, confirmable: hawl&.dig(:confirmable) }
     end
 
     def today_gap?(gap)

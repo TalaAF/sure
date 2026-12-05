@@ -41,6 +41,17 @@
       <% end %>
 
       <% if @profile.liability? %>
+        <dl class="space-y-1">
+          <%= render DS::DetailRow.new(label: t(".outstanding_balance"), value: format_zakat_amount(@account.balance_money),
+                                      value_class: "tabular-nums privacy-sensitive") %>
+          <% if (due_date = zakat_debt_due_date(@account)) %>
+            <%= render DS::DetailRow.new(label: t(".payment_due"), value: format_date(due_date)) %>
+          <% end %>
+        </dl>
+        <% if due_date %>
+          <p class="text-xs text-secondary"><%= t(".payment_due_help") %></p>
+        <% end %>
+
         <%# The amount field is only shown and submitted for a fixed amount. %>
         <div class="space-y-4" data-controller="frequency-fields">
           <%= form.select :debt_deduction,

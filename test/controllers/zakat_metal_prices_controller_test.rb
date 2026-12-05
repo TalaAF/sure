@@ -59,33 +59,34 @@ class ZakatMetalPricesControllerTest < ActionDispatch::IntegrationTest
     assert_select "#zakat_metal_price_#{price.id}"
   end
 
-  test "the zakat page shows karat prices derived from the gold price" do
+  test "the overview shows the nisab without a separate metal prices section" do
     @family.zakat_metal_prices.create!(metal: "gold", date: Date.current, price_per_gram: 120, currency: @family.currency)
 
     get zakat_path
 
-    assert_select "#zakat_metal_price_gold", text: /21K/
     assert_select "#zakat_nisab", text: /10,200/
+    assert_select "#zakat_metal_prices", count: 0
+    assert_select "#zakat_metal_price_gold", count: 0
   end
 
-  test "a gold row shows its Zakat value next to the unchanged Sure balance" do
+  test "a gold row shows its market value and leaves the Sure balance unchanged" do
     account = accounts(:other_asset)
-    account.create_zakat_asset_profile!(metal: "gold", weight_grams: 10, karat: 21, purpose: "savings", ownership: "sole")
+    account.create_zakat_asset_profile!(metal: "gold", weight_grams: 10, karat: 21, purpose: "savings", ownership: "sole", acquired_on: Date.current)
     @family.zakat_metal_prices.create!(metal: "gold", date: Date.current, price_per_gram: 120, currency: @family.currency)
     balance_before = account.reload.balance
 
-    get zakat_path
+    get zakat_path(tab: "assets")
 
     row = "#zakat_account_#{account.id}"
-    assert_select row, text: /#{Regexp.escape(I18n.t("zakat.account_row.zakat_value", value: ""))}\D*1,050/
-    assert_select row, text: /#{Regexp.escape(I18n.t("zakat.account_row.sure_balance", value: ""))}/
+    assert_select "#{row} .privacy-sensitive", text: /1,050/, count: 1
+    assert_select row, text: /1,050\.00|550\.00|21K/, count: 0
     assert_equal balance_before, account.reload.balance
   end
 
-  test "the zakat page shows each price with its source, date and age, or that it is missing" do
+  test "the prices dialog shows each price in use with its source, date and age, or that it is missing" do
     @family.zakat_metal_prices.create!(metal: "gold", date: Date.current - 3, price_per_gram: 95, currency: @family.currency)
 
-    get zakat_path
+    get zakat_metal_prices_path
 
     assert_response :success
     assert_select "#zakat_metal_price_gold", text: /#{I18n.t("zakat.metal_prices.sources.manual")}.*3 days old/m

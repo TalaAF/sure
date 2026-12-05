@@ -1,7 +1,6 @@
 <%# locals: (overview:) %>
 <% today = overview.breakdown %>
 <% complete = today.complete? %>
-<% rate = number_to_percentage(Zakat::Rules::RATE * 100, precision: 1) %>
 <%= render DS::Card.new(id: "zakat_calculation") do %>
   <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
     <div>
@@ -27,24 +26,13 @@
           <% if sign %><span class="@2xl:hidden text-subdued" aria-hidden="true"><%= sign %> </span><% end %><%= label %>
         </p>
         <p class="<%= class_names("text-primary tabular-nums privacy-sensitive truncate @2xl:text-lg", last ? "font-semibold" : "font-medium") %>">
-          <%= value ? format_money(value) : "—" %>
+          <%= value ? format_zakat_amount(value) : "—" %>
         </p>
       </div>
     <% end %>
   </div>
 
-  <div class="flex flex-wrap items-center justify-between gap-2 mt-3 text-sm">
-    <p class="text-secondary">
-      <span class="tabular-nums"><%= t(".times_rate", rate: rate) %></span>
-      <span class="text-subdued" aria-hidden="true">=</span>
-      <% if today.zakat %>
-        <span class="font-medium text-primary tabular-nums privacy-sensitive"><%= format_money(today.zakat) %></span>
-      <% else %>
-        <span class="text-secondary"><%= t(complete && today.nisab ? ".below_nisab" : ".cannot_determine") %></span>
-      <% end %>
-    </p>
-    <% unless complete %>
-      <p class="text-xs text-warning flex items-center gap-1"><%= icon "triangle-alert", size: "xs", color: "current" %><%= t(".incomplete") %></p>
-    <% end %>
-  </div>
+  <% unless complete %>
+    <p class="mt-3 text-xs text-warning flex items-center gap-1"><%= icon "triangle-alert", size: "xs", color: "current" %><%= t(".incomplete") %></p>
+  <% end %>
 <% end %>

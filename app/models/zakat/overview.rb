@@ -3,7 +3,6 @@
 # prices, and the nisab threshold for the chosen basis. It computes no Zakat.
 class Zakat::Overview
   GROUPS = %i[cash gold silver property debts other].freeze
-  KARATS = ZakatAssetProfile::KARATS
   # Expenses offered for linking as a payment: the latest, from the last
   # Hijri year.
   LINKABLE_YEARS = 1
@@ -132,19 +131,18 @@ class Zakat::Overview
     dates = calculation.completed_hawls.map { |hawl| [ hawl.start_date.iso8601, hawl.end_date.iso8601 ] }
     recorded = assessments.map { |assessment| assessment.hawl_end_date.iso8601 }
     pending = user.preferences&.fetch("zakat_pending_hawls", []) || []
-    return if (dates - pending).all? { |_, finish| recorded.include?(finish) } &&
-              pending.none? { |_, finish| recorded.include?(finish) }
+    return if pending == retained_periods(pending | dates, recorded)
 
     user.with_locked_preferences do |prefs|
-      prefs["zakat_pending_hawls"] = (prefs.fetch("zakat_pending_hawls", []) | dates)
-        .reject { |_, finish| recorded.include?(finish) }
+      prefs["zakat_pending_hawls"] = retained_periods(prefs.fetch("zakat_pending_hawls", []) | dates, recorded)
     end
   end
 
   def unrecorded_hawls
     recorded = assessments.map(&:hawl_end_date).to_set
     current = calculation.completed_hawls
-    saved = (user.preferences&.fetch("zakat_pending_hawls", []) || []).map do |start, finish|
+    pending = user.preferences&.fetch("zakat_pending_hawls", []) || []
+    saved = retained_periods(pending, recorded.map(&:iso8601)).map do |start, finish|
       start = Date.iso8601(start)
       finish = Date.iso8601(finish)
       hawl = calculation.completed_hawl_on(finish)
@@ -197,14 +195,6 @@ class Zakat::Overview
       .includes(:account).order(date: :desc).limit(LINKABLE_LIMIT).to_a
   end
 
-  # Price per gram of gold at each common karat, derived from the pure price.
-  def karat_prices
-    gold = metal_prices["gold"]
-    return {} unless gold
-
-    KARATS.index_with { |karat| gold.per_gram * karat / BigDecimal(24) }
-  end
-
   # The user's own visible accounts, grouped and classified. Accounts shared
   # with the user but owned by someone else are not theirs to pay Zakat on.
   def account_groups
@@ -212,6 +202,17 @@ class Zakat::Overview
       groups = rows.select { |row| row.account.status.in?(Account::VISIBLE_STATUSES) }.group_by { |row| group_for(row.account) }
       GROUPS.index_with { |group| groups.fetch(group, []) }
     end
+  end
+
+  # The rows listed under the given categories: those Sure assesses.
+  def section_rows(*groups)
+    groups.flat_map { |group| account_groups.fetch(group) }.reject { |row| unassessed?(row) }
+  end
+
+  # Rows listed apart as not included: accounts outside every category, and
+  # those Sure does not assess (shared, or owned by someone else).
+  def left_out_rows
+    (GROUPS - [ :other ]).flat_map { |group| account_groups.fetch(group) }.select { |row| unassessed?(row) } + account_groups[:other]
   end
 
   def needs_review_count
@@ -230,6 +231,16 @@ class Zakat::Overview
   end
 
   private
+
+    def retained_periods(periods, recorded)
+      periods.reject do |start, finish|
+        recorded.include?(finish) || calculation.interrupted_between?(Date.iso8601(start), Date.iso8601(finish))
+      end
+    end
+    def unassessed?(row)
+      row.classification.status == :unsupported
+    end
+
     def group_for(account)
       case account.accountable_type
       when "Depository" then :cash

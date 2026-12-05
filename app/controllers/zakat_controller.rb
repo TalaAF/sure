@@ -22,8 +22,8 @@ class ZakatController < ApplicationController
     @confirmable = @overview.calculation.confirmable_start_range
   end
 
-  # Saves the user's Zakat settings: the nisab basis, whether personal-use
-  # jewellery is included, and a confirmed hawl start date (blank clears it).
+  # Saves the user's Zakat settings: the nisab basis and a confirmed hawl
+  # start date (blank clears it).
   def update
     if params.key?(:hawl_start_confirmed_on) && (error = confirmed_start_error)
       return redirect_to zakat_path, alert: error
@@ -32,10 +32,6 @@ class ZakatController < ApplicationController
     Current.user.with_locked_preferences do |prefs|
       if (basis = params[:nisab_basis].presence_in(Zakat::Rules::NISAB_BASES))
         prefs["zakat_nisab_basis"] = basis
-      end
-
-      if params.key?(:include_personal_jewellery)
-        prefs["zakat_include_personal_jewellery"] = ActiveModel::Type::Boolean.new.cast(params[:include_personal_jewellery])
       end
 
       if params.key?(:hawl_start_confirmed_on)

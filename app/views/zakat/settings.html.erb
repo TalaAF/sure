@@ -1,5 +1,4 @@
 <% nisab = @overview.nisab %>
-<% include_jewellery = Current.user.zakat_include_personal_jewellery? %>
 <% switch = { turbo_method: :patch, turbo_frame: "_top" } %>
 <%= render DS::Dialog.new(variant: :drawer) do |dialog| %>
   <% dialog.with_header(title: t(".title"), subtitle: t(".subtitle")) %>
@@ -16,27 +15,23 @@
         <p class="text-xs text-secondary"><%= t(".nisab.hints.#{nisab.basis}") %></p>
       </section>
 
-      <section class="space-y-2" id="zakat_jewellery_setting">
-        <h3 class="text-sm font-medium text-primary"><%= t(".jewellery.label") %></h3>
-        <%= render DS::SegmentedControl.new(aria_label: t(".jewellery.label"), full_width: true) do |control| %>
-          <% [ false, true ].each do |included| %>
-            <% control.with_segment(t(".jewellery.#{included ? "include" : "exclude"}"), active: include_jewellery == included,
-                                    href: zakat_path(include_personal_jewellery: included), data: switch) %>
-          <% end %>
-        <% end %>
-        <p class="text-xs text-secondary"><%= t(".jewellery.hint") %></p>
-      </section>
-
       <section class="space-y-2">
         <h3 class="text-sm font-medium text-primary"><%= t(".fixed.title") %></h3>
         <dl class="rounded-lg bg-container-inset px-3 py-2 space-y-1 text-sm">
           <%= render DS::DetailRow.new(label: t(".fixed.rate"), value: number_to_percentage(Zakat::Rules::RATE * 100, precision: 1)) %>
           <%= render DS::DetailRow.new(label: t(".fixed.hawl"), value: t(".fixed.hawl_value")) %>
+          <%= render DS::DetailRow.new(label: t(".fixed.jewellery"), value: t(".fixed.jewellery_value")) %>
           <%= render DS::DetailRow.new(label: t(".fixed.currency"), value: @overview.currency) %>
         </dl>
         <p class="text-xs text-secondary">
           <%= t(".fixed.currency_hint_html", link: link_to(t(".fixed.preferences"), settings_preferences_path, class: "underline", data: { turbo_frame: "_top" })) %>
         </p>
+      </section>
+
+      <section class="space-y-2 border-t border-subdued pt-4" id="zakat_price_settings">
+        <h3 class="text-sm font-medium text-primary"><%= t(".prices.title") %></h3>
+        <p class="text-xs text-secondary"><%= t(".prices.hint") %></p>
+        <%= render DS::Link.new(text: t(".prices.manage"), icon: "coins", variant: :secondary, size: :sm, href: zakat_metal_prices_path, frame: :modal) %>
       </section>
     </div>
   <% end %>

@@ -1,21 +1,12 @@
 <%# locals: (group:, rows:, total:, overview:) %>
-<% review = rows.count { |row| row.classification.status == :needs_review } %>
 <div id="zakat_group_<%= group %>">
   <%= render DS::Section.new(title: t(".titles.#{group}"), count: rows.size, collapsible: true, persist_key: "zakat-group-#{group}") do |section| %>
     <% section.with_aside do %>
-      <div class="flex items-center gap-2">
-        <% if review.positive? %>
-          <%= render DS::Pill.new(label: t(".needs_review", count: review), tone: :warning, marker: false) %>
-        <% end %>
-        <% if rows.any? %>
-          <p class="text-xs text-secondary tabular-nums privacy-sensitive">
-            <%= t(".totals.#{group}", amount: total ? format_money(total) : "—") %>
-          </p>
-        <% end %>
-      </div>
-    <% end %>
-    <% if (hint = t(".hints.#{group}", default: "")).present? %>
-      <p class="px-4 pt-3 pb-1 text-xs text-secondary"><%= hint %></p>
+      <% if rows.many? %>
+        <p class="text-xs text-secondary tabular-nums privacy-sensitive">
+          <%= t(".totals.#{group}", amount: format_zakat_amount(total) || "—") %>
+        </p>
+      <% end %>
     <% end %>
     <% if rows.any? %>
       <% rows.each do |row| %>

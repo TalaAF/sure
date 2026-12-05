@@ -507,6 +507,7 @@ Rails.application.routes.draw do
   end
 
   # Per-user Zakat estimate (preview, opt-in from Settings → Preferences).
+  post "zakat/transactions/:entry_id/payment", to: "zakat_payments#create", as: :zakat_transaction_payment
   resource :zakat, only: %i[show update], controller: "zakat" do
     get :settings
     get :breakdown

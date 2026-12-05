@@ -30,15 +30,18 @@ en:
       karats: "%{karat}K"
       purity_permille: Purity (per mille)
       purity_permille_help: For example 925 for sterling silver
+      outstanding_balance: Total debt
+      payment_due: Payment due
+      payment_due_help: The due date is for reference. Sure uses your deduction choice to calculate Zakat.
       debt_deduction: Deduct from zakatable wealth
-      debt_deduction_help: Deduct debts that are currently payable or short-term. Long-term debt deferred beyond this year is usually not deducted. Choose what applies to you.
+      debt_deduction_help: Choose how much of this debt is eligible to deduct.
       debt_deductions:
         unspecified: Not chosen yet
-        full: Full outstanding balance
+        full: Full balance
         amount: A fixed amount
         none: Do not deduct
-      debt_deduction_amount: Amount to deduct (%{currency})
-      debt_deduction_amount_help: Never more than the outstanding balance on any day.
+      debt_deduction_amount: Amount to subtract (%{currency})
+      debt_deduction_amount_help: Capped at what you owe.
       disclaimer: These details are used to estimate Zakat. They never change your account in Sure.
       save: Save
     update:

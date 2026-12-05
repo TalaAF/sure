@@ -1062,12 +1062,6 @@ class User < ApplicationRecord
     preferences&.dig("zakat_nisab_basis").presence_in(Zakat::Rules::NISAB_BASES) || "gold"
   end
 
-  # Personal-use jewellery is exempt by default; the user can choose to
-  # include it.
-  def zakat_include_personal_jewellery?
-    preferences&.dig("zakat_include_personal_jewellery") == true
-  end
-
   # The hawl start date the user confirmed for the days before Sure has data.
   def zakat_hawl_start_confirmed_on
     value = preferences&.dig("zakat_hawl_start_confirmed_on")

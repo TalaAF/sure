@@ -50,13 +50,16 @@ class Zakat::OverviewTest < ActiveSupport::TestCase
     assert_nil @overview.nisab.value
   end
 
-  test "derives karat prices from the pure gold price" do
-    @family.zakat_metal_prices.create!(metal: "gold", date: Date.current, price_per_gram: 120, currency: @family.currency)
+  test "lists shared accounts with the left-out accounts, not under their category" do
+    shared = accounts(:depository)
+    shared.create_zakat_asset_profile!(ownership: "shared")
+    overview = Zakat::Overview.new(user: @user)
 
-    prices = @overview.karat_prices.transform_values(&:amount)
-
-    assert_equal [ 24, 22, 21, 18, 14, 9 ], prices.keys
-    assert_equal [ BigDecimal("120"), BigDecimal("110"), BigDecimal("105"), BigDecimal("90"), BigDecimal("70"), BigDecimal("45") ], prices.values
+    assert_not_includes overview.section_rows(:cash).map(&:account), shared
+    assert_includes overview.left_out_rows.map(&:account), shared
+    assert overview.section_rows(:cash, :gold, :silver, :property, :debts).none? { |row| row.classification.status == :unsupported }
+    assert_equal overview.account_groups[:other].size + overview.account_groups.except(:other).values.flatten.count { |row| row.classification.status == :unsupported },
+                 overview.left_out_rows.size
   end
 
   test "counts accounts that need review" do

@@ -124,7 +124,13 @@ class Loan::AmortizationSchedule
   # loan has no single monthly payment, but it always has this one. Nil once
   # the schedule has run out.
   def payment_in_force(as_of)
-    payments.find { |payment| payment.date >= as_of }&.payment
+    next_payment(as_of)&.payment
+  end
+
+  # The next scheduled payment on or after `as_of`, with its date, or nil once
+  # the schedule has run out.
+  def next_payment(as_of)
+    payments.find { |payment| payment.date >= as_of }
   end
 
   private

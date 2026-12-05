@@ -103,6 +103,19 @@ class AccountZakatProfilesControllerTest < ActionDispatch::IntegrationTest
     assert_select "[data-presets='gold'].hidden select[name='zakat_asset_profile[karat]']"
   end
 
+  test "the debt deduction editor shows the outstanding balance and informational due date" do
+    card = accounts(:credit_card)
+    card.accountable.update!(statement_close_day: 10, due_day: 25)
+
+    get account_zakat_profile_path(card)
+
+    assert_response :success
+    assert_select "dl", text: /#{I18n.t("account_zakat_profiles.show.outstanding_balance")}/
+    assert_select "dl", text: /#{I18n.t("account_zakat_profiles.show.payment_due")}/
+    assert_select "p", text: I18n.t("account_zakat_profiles.show.payment_due_help")
+    assert_select "input[name='zakat_asset_profile[debt_deduction_amount]']"
+  end
+
   test "a liability saves a fixed deduction amount, and clears it when the choice changes" do
     account = accounts(:loan)
 

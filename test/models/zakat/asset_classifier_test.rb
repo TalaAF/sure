@@ -65,14 +65,14 @@ class Zakat::AssetClassifierTest < ActiveSupport::TestCase
     assert_equal [ :needs_review, :metal_details_missing ], [ result.status, result.reason ]
   end
 
-  test "personal jewellery is exempt unless the user includes it" do
+  test "personal jewellery is always exempt, even with a leftover include preference" do
     account = accounts(:other_asset)
     account.create_zakat_asset_profile!(metal: "gold", weight_grams: 10, karat: 21, purpose: "personal_use", acquired_on: ACQUIRED)
     @owner.update!(preferences: @owner.preferences.merge("zakat_include_personal_jewellery" => true))
 
     result = Zakat::AssetClassifier.new(user: @owner).classify(account.reload)
 
-    assert_equal [ :zakatable, :personal_jewellery_included ], [ result.status, result.reason ]
+    assert_equal [ :exempt, :personal_jewellery ], [ result.status, result.reason ]
   end
 
   test "an account owned by another member is unsupported even if marked sole" do

@@ -61,8 +61,9 @@ class Zakat::BreakdownTest < ActiveSupport::TestCase
 
     assert_equal Money.new(2_100, "USD"), breakdown.subtotal(breakdown.metals)
     assert_equal breakdown.assets_total, breakdown.subtotal(breakdown.cash + breakdown.property + breakdown.metals)
-    assert_equal @card, breakdown.debt_line_for(@card).account
-    assert_nil breakdown.debt_line_for(@cash)
+    assert_equal @card, breakdown.line_for(@card).account
+    assert_kind_of Zakat::Breakdown::DebtLine, breakdown.line_for(@card)
+    assert_kind_of Zakat::Breakdown::AssetLine, breakdown.line_for(@cash)
 
     ExchangeRate.where(from_currency: "XAU", date: (@as_of - 10)..@as_of).delete_all
     today = Zakat::Overview.new(user: @user, as_of: @as_of).breakdown

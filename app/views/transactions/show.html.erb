@@ -183,6 +183,12 @@
       </div>
     <% end %>
 
+    <% if @linked_zakat_assessment || @zakat_assessments.present? %>
+      <% dialog.with_section(title: t("transactions.zakat_payment.title"), open: true) do %>
+        <%= render "transactions/zakat_payment", entry: @entry, linked_assessment: @linked_zakat_assessment, assessments: @zakat_assessments %>
+      <% end %>
+    <% end %>
+
     <% dialog.with_section(title: t(".attachments")) do %>
       <%= render "transactions/attachments", transaction: @entry.transaction, can_upload: can_annotate_entry?, can_delete: can_edit_entry? %>
     <% end %>

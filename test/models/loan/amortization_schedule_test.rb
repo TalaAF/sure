@@ -98,6 +98,15 @@ class Loan::AmortizationScheduleTest < ActiveSupport::TestCase
     assert_nil schedule.payment_for(Date.new(2030, 1, 1))
   end
 
+  test "next_payment is the first payment on or after a date" do
+    schedule = build_schedule(start_date: Date.new(2026, 1, 1), term_months: 12)
+
+    assert_equal Date.new(2026, 4, 1), schedule.next_payment(Date.new(2026, 3, 2)).date
+    assert_equal Date.new(2026, 4, 1), schedule.next_payment(Date.new(2026, 4, 1)).date
+    assert_equal schedule.next_payment(Date.new(2026, 3, 2)).payment, schedule.payment_in_force(Date.new(2026, 3, 2))
+    assert_nil schedule.next_payment(Date.new(2027, 1, 2))
+  end
+
   test "builds from a loan record" do
     loan = loan_account(interest_rate: 3.5, term_months: 360, rate_type: "fixed").loan
 

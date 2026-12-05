@@ -1,52 +1,33 @@
 <%# locals: (row:, overview:) %>
 <% account = row.account %>
 <% classification = row.classification %>
-<% profile = account.zakat_asset_profile %>
-<% metal_price = profile&.metal && overview.metal_prices[profile.metal] %>
-<% grams = ->(value) { number_with_precision(value, precision: 3, strip_insignificant_zeros: true) } %>
+<% line = overview.breakdown.line_for(account) %>
+<% liability = account.accountable_type.in?(ZakatAssetProfile::LIABILITY_TYPES) %>
 <div class="flex items-center justify-between gap-4 px-4 py-3" id="<%= dom_id(account, :zakat) %>">
   <div class="min-w-0">
     <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 min-w-0">
       <%= link_to account.name, account_path(account), class: "max-w-full text-sm font-medium text-primary truncate hover:underline" %>
-      <%= zakat_status_pill(classification.status) %>
+      <% if classification.status == :needs_review %>
+        <%= zakat_status_pill(:needs_review) %>
+      <% elsif liability && classification.status != :deductible %>
+        <%= zakat_status_pill(classification.status) %>
+      <% end %>
     </div>
-    <p class="text-xs text-secondary">
-      <% if profile&.gold? && profile.karat %>
-        <%= t(".gold_detail", karat: profile.karat, grams: grams.(profile.weight_grams)) %> ·
-      <% elsif profile&.silver? && profile.purity_permille %>
-        <%= t(".silver_detail", purity: profile.purity_permille, grams: grams.(profile.weight_grams)) %> ·
-      <% end %>
-      <% if profile&.metal && profile.pure_grams %>
-        <%= t(".pure_detail", grams: grams.(profile.pure_grams)) %> ·
-      <% end %>
-      <%= t("zakat.reasons.#{classification.reason}") %>
-    </p>
+    <% if liability && (due_date = zakat_debt_due_date(account, as_of: overview.as_of)) %>
+      <p class="text-xs text-secondary"><%= t(".payment_due", date: format_date(due_date)) %></p>
+    <% end %>
   </div>
 
   <div class="flex items-center gap-2 shrink-0">
     <div class="text-right">
-      <% if profile&.metal %>
-        <% if metal_price && profile.pure_grams %>
-          <p class="text-sm font-medium text-primary tabular-nums privacy-sensitive" title="<%= t(".zakat_value_hint") %>">
-            <%= t(".zakat_value", value: format_money(metal_price.value_of(profile.pure_grams))) %>
-          </p>
-        <% else %>
-          <p class="text-sm text-subdued tabular-nums"><%= t(".zakat_value", value: "—") %></p>
-        <% end %>
-        <p class="text-xs text-secondary tabular-nums privacy-sensitive"><%= t(".sure_balance", value: format_money(account.balance_money)) %></p>
-      <% elsif account.accountable_type.in?(ZakatAssetProfile::LIABILITY_TYPES) %>
-        <% line = overview.breakdown.debt_line_for(account) %>
+      <% if liability %>
+        <% total = zakat_debt_total(line&.balance || account.balance_money, currency: overview.currency, date: overview.as_of) %>
+        <p class="text-sm font-medium text-primary tabular-nums privacy-sensitive"><%= t(".outstanding", value: format_zakat_amount(total) || "—") %></p>
         <% if classification.status == :deductible %>
-          <p class="text-sm font-medium text-primary tabular-nums privacy-sensitive"><%= t(".deducting", value: line&.deducted ? format_money(line.deducted) : "—") %></p>
-        <% else %>
-          <p class="text-sm text-secondary"><%= t(".not_deducting") %></p>
+          <p class="text-xs text-secondary tabular-nums privacy-sensitive"><%= t(".deducting", value: format_zakat_amount(line&.deducted) || "—") %></p>
         <% end %>
-        <p class="text-xs text-secondary tabular-nums privacy-sensitive"><%= t(".outstanding", value: format_money(account.balance_money)) %></p>
-      <% else %>
-        <p class="text-sm font-medium text-primary tabular-nums privacy-sensitive"><%= format_money(account.balance_money) %></p>
-        <% if account.accountable_type == "Property" %>
-          <p class="text-xs text-secondary"><%= t(classification.status == :zakatable ? ".value_included" : ".value_not_included") %></p>
-        <% end %>
+      <% elsif line || classification.status == :zakatable %>
+        <p class="text-sm font-medium text-primary tabular-nums privacy-sensitive"><%= format_zakat_amount(line&.value) || "—" %></p>
       <% end %>
     </div>
     <% if ZakatAssetProfile.supported?(account) %>

@@ -8,16 +8,9 @@
     <%= render DS::Pill.new(label: t(".basis.#{nisab.basis}", grams: nisab.grams), tone: :neutral, marker: false, icon: "scale") %>
   </div>
 
-  <div class="flex items-end justify-between gap-4">
-    <div class="min-w-0">
-      <p class="text-xs text-secondary"><%= t(".net_wealth") %></p>
-      <p class="text-lg font-medium text-primary tabular-nums privacy-sensitive truncate"><%= net ? format_money(net) : "—" %></p>
-    </div>
-    <div class="min-w-0 text-right">
-      <p class="text-xs text-secondary"><%= t(".nisab") %></p>
-      <p class="text-lg font-medium text-primary tabular-nums privacy-sensitive truncate"><%= nisab.value ? format_money(nisab.value) : "—" %></p>
-    </div>
-  </div>
+  <p class="text-lg font-medium text-primary tabular-nums privacy-sensitive">
+    <%= format_zakat_amount(nisab.value) || "—" %>
+  </p>
 
   <div class="mt-3">
     <% if scale %>
@@ -26,7 +19,7 @@
                                      marker_label: t(".nisab")) %>
       <p class="mt-2 text-sm <%= above ? "text-success" : "text-secondary" %> flex items-center gap-1.5">
         <%= icon(above ? "circle-check" : "circle-dashed", size: "sm", color: "current") %>
-        <span class="privacy-sensitive"><%= t(above ? ".above" : ".below", amount: format_money((net - nisab.value).abs)) %></span>
+        <span class="privacy-sensitive"><%= t(above ? ".above" : ".below", amount: format_zakat_amount((net - nisab.value).abs)) %></span>
       </p>
     <% else %>
       <%= render DS::ProgressBar.new(percent: 0, size: :md) %>
@@ -35,57 +28,5 @@
         <span><%= nisab.value ? t(".wealth_unknown") : t(".nisab_unknown.#{nisab.basis}") %></span>
       </p>
     <% end %>
-    <p class="text-xs text-secondary mt-1">
-      <%= nisab.price ? t(".price_used", source: zakat_price_source(nisab.price)) : t(".no_price_used") %>
-    </p>
-  </div>
-
-  <div class="mt-4 border-t border-subdued pt-3" id="zakat_metal_prices">
-    <div class="flex items-center justify-between gap-2 mb-2">
-      <h3 class="text-xs font-medium uppercase text-secondary"><%= t(".prices_title", currency: overview.currency) %></h3>
-      <%= render DS::Link.new(text: t(".manage"), variant: :ghost, size: :sm, href: zakat_metal_prices_path, frame: :modal) %>
-    </div>
-    <div class="space-y-2">
-      <% overview.metal_prices.each do |metal, price| %>
-        <div id="zakat_metal_price_<%= metal %>">
-          <div class="flex items-center justify-between gap-3 text-sm">
-            <span class="text-primary"><%= t(".metals.#{metal}") %></span>
-            <% if price %>
-              <span class="flex items-center gap-2">
-                <% if price.stale? %>
-                  <%= render DS::Pill.new(label: t("zakat.metal_prices.stale"), tone: :warning, size: :sm) %>
-                <% end %>
-                <span class="font-medium text-primary tabular-nums privacy-sensitive"><%= t(".per_gram", price: format_money(price.per_gram)) %></span>
-              </span>
-            <% else %>
-              <%= render DS::Pill.new(label: t("zakat.metal_prices.missing"), tone: :warning, size: :sm) %>
-            <% end %>
-          </div>
-          <% if price %>
-            <p class="text-xs text-secondary">
-              <%= t("zakat.metal_prices.sources.#{price.source}") %> · <%= format_date(price.date) %> ·
-              <%= price.age_in_days.zero? ? t("zakat.metal_prices.today") : t("zakat.metal_prices.age", count: price.age_in_days) %>
-            </p>
-            <% if metal == "gold" && overview.karat_prices.any? %>
-              <%= render DS::Disclosure.new(title: t(".karat_prices"), align: :left) do %>
-                <dl class="space-y-1 text-sm">
-                  <% overview.karat_prices.each do |karat, per_gram| %>
-                    <%= render DS::DetailRow.new(label: t("zakat.metal_prices.karat", karat: karat)) do |row| %>
-                      <% row.with_value do %><span class="tabular-nums privacy-sensitive"><%= format_money(per_gram) %></span><% end %>
-                    <% end %>
-                  <% end %>
-                </dl>
-              <% end %>
-            <% end %>
-          <% end %>
-        </div>
-      <% end %>
-    </div>
-    <% unless Zakat::MetalPriceImporter.provider %>
-      <p class="text-xs text-subdued mt-2"><%= t("zakat.metal_prices.automatic_off") %></p>
-    <% end %>
-    <p class="text-xs text-subdued mt-2">
-      <%= t("zakat.metal_prices.attribution_html", link: link_to("metalpriceapi.com", "https://metalpriceapi.com", target: "_blank", rel: "noopener", class: "underline")) %>
-    </p>
   </div>
 <% end %>

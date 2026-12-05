@@ -11,6 +11,7 @@ class TransactionsController < ApplicationController
   def show
     super
     assign_mark_recurring_state
+    assign_zakat_payment_state
   end
 
   def new
@@ -597,6 +598,17 @@ class TransactionsController < ApplicationController
   end
 
   private
+
+    def assign_zakat_payment_state
+      user = Current.user
+      return unless user.zakat_enabled? && @entry.account.owned_by?(user)
+
+      assessments = user.zakat_assessments
+      @linked_zakat_assessment = assessments.joins(:payments).find_by(zakat_payments: { entry_id: @entry.id })
+      return if @linked_zakat_assessment || !ZakatPayment.eligible_expenses(user).exists?(@entry.id)
+
+      @zakat_assessments = assessments.recent_first.includes(:payments).to_a
+    end
     def uncategorized_count_cache_key
       "transactions_uncategorized_count/v5/#{Current.family.id}/#{Current.user.id}/" \
         "#{Current.family.entries_version}/#{Current.family.accounts_status_version}/#{Current.account_share_version}"

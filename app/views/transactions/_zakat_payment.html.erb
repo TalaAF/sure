@@ -1,0 +1,16 @@
+<%# locals: (entry:, linked_assessment:, assessments:) %>
+<% if linked_assessment %>
+  <%= render DS::Link.new(
+    text: t(".linked_assessment", date: zakat_date(linked_assessment.hawl_end_date)),
+    href: zakat_path(tab: "history", anchor: dom_id(linked_assessment)),
+    data: { turbo_frame: "_top" }
+  ) %>
+<% else %>
+  <%= styled_form_with url: zakat_transaction_payment_path(entry), method: :post, class: "space-y-3", id: "apply_zakat_payment" do |form| %>
+    <%= form.select :assessment_id, assessments.map { |assessment|
+      [ t(".assessment_option", date: zakat_date(assessment.hawl_end_date), amount: format_zakat_amount(assessment.remaining)), assessment.id ]
+    }, { label: t(".assessment"), include_blank: t(".choose_assessment") }, { required: true, class: "privacy-sensitive" } %>
+    <p class="text-sm text-secondary"><%= t("zakat.assessments.payment_tracking_help") %></p>
+    <%= render DS::Button.new(text: t(".apply"), type: :submit, size: :sm) %>
+  <% end %>
+<% end %>

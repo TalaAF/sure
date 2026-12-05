@@ -5,6 +5,7 @@ class ZakatMetalPricesController < ApplicationController
     family = Current.family
     @manual_prices = family.zakat_metal_prices.where(currency: family.currency).recent_first.limit(20)
     @new_metal_price = family.zakat_metal_prices.build(date: Date.current, currency: family.currency)
+    @current_prices = Zakat::Overview.new(user: Current.user).metal_prices
   end
 
   # Prices are always entered in the family currency, the currency the

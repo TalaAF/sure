@@ -13,8 +13,8 @@
 #                 either way; it is not the same as exempt
 #
 # Only rules with a source in Zakat::Rules::SOURCES decide zakatable or exempt,
-# apart from the user's own settings (including personal jewellery, and which
-# debts to deduct).
+# apart from the user's own choices (the nisab basis, and which debts to
+# deduct).
 class Zakat::AssetClassifier
   Classification = Data.define(:status, :reason, :source) do
     def initialize(status:, reason:, source: nil)
@@ -94,9 +94,7 @@ class Zakat::AssetClassifier
       when "savings", "trading"
         zakatable(:"held_for_#{profile.purpose}", profile.gold? ? :gold : :precious_metals)
       when "personal_use"
-        return exempt(:personal_jewellery, :jewellery_exemption) unless user.zakat_include_personal_jewellery?
-
-        Classification.new(status: :zakatable, reason: :personal_jewellery_included)
+        return exempt(:personal_jewellery, :jewellery_exemption)
       else
         return needs_review(:purpose_missing)
       end

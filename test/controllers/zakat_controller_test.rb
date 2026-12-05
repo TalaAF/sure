@@ -131,18 +131,51 @@ class ZakatControllerTest < ActionDispatch::IntegrationTest
     assert_select "#zakat_estimate", text: /250/
   end
 
-  test "saves the personal jewellery setting" do
+  test "asset and debt rows show rounded values in the family currency only" do
+    set_preferences(preview: true, zakat: true)
+    @user.family.update!(currency: "ILS")
+    cash = accounts(:depository)
+    card = accounts(:credit_card)
+    cash.balances.create!(date: Date.current, currency: "USD", balance: "8253.1225", start_cash_balance: "8253.1225")
+    card.balances.create!(date: Date.current, currency: "USD", balance: "1000.49", start_cash_balance: "1000.49")
+    card.create_zakat_asset_profile!(debt_deduction: "amount", debt_deduction_amount: "200.1")
+    ExchangeRate.create!(from_currency: "USD", to_currency: "ILS", date: Date.current, rate: 4)
+
+    get zakat_path(tab: "assets")
+
+    assert_response :success
+    assert_select "#zakat_account_#{cash.id} .privacy-sensitive", text: "₪33,012", count: 1
+    assert_select "#zakat_account_#{cash.id}", text: /Cash and savings|\$|33,012\.49/, count: 0
+    assert_select "#zakat_account_#{card.id}", text: /Total debt ₪4,002.*Subtract ₪800/m
+    assert_select "#zakat_account_#{card.id}", text: /\$|4,001\.96/, count: 0
+  end
+
+  test "debt rows show available due dates separately from the deduction" do
+    set_preferences(preview: true, zakat: true)
+    loan = accounts(:loan)
+    card = accounts(:credit_card)
+    card.accountable.update!(statement_close_day: 10, due_day: 25)
+    card.create_zakat_asset_profile!(debt_deduction: "none")
+    upcoming = loan.accountable.amortization_schedule.next_payment(Date.current)
+
+    get zakat_path(tab: "assets")
+
+    due_label = I18n.t("zakat.account_row.payment_due", date: "")
+    loan_date = @controller.view_context.format_date(upcoming.date)
+    card_date = @controller.view_context.format_date(card.accountable.next_payment_due_date)
+    assert_select "#zakat_account_#{loan.id}", text: /#{Regexp.escape(due_label + loan_date)}/
+    assert_select "#zakat_account_#{card.id}", text: /#{Regexp.escape(due_label + card_date)}/
+    assert_select "#zakat_account_#{card.id}", text: /#{I18n.t("zakat.statuses.not_deducted")}/
+    assert_select "#zakat_account_#{accounts(:other_liability).id}", text: /#{Regexp.escape(due_label)}/, count: 0
+  end
+
+  test "ignores the removed personal jewellery setting" do
     set_preferences(preview: true, zakat: true)
 
-    patch zakat_path(include_personal_jewellery: true)
-    assert_redirected_to zakat_path
-
     patch zakat_path(include_personal_jewellery: true, tab: "assets")
-    assert_redirected_to zakat_path(tab: "assets")
-    assert @user.reload.zakat_include_personal_jewellery?
 
-    patch zakat_path(include_personal_jewellery: false)
-    assert_not @user.reload.zakat_include_personal_jewellery?
+    assert_redirected_to zakat_path(tab: "assets")
+    assert_not @user.reload.preferences.key?("zakat_include_personal_jewellery")
   end
 
   test "refuses a confirmed start date when the running hawl cannot take one" do
@@ -185,7 +218,9 @@ class ZakatControllerTest < ActionDispatch::IntegrationTest
     set_preferences(preview: true, zakat: true)
     get settings_zakat_path
     assert_select "dialog [aria-current='true']", text: I18n.t("zakat.settings.nisab.bases.gold")
-    assert_select "dialog a[data-turbo-frame='_top'][data-turbo-method='patch']", count: 4
+    assert_select "dialog a[data-turbo-frame='_top'][data-turbo-method='patch']", count: 2
+    assert_select "dialog #zakat_price_settings a[href='#{zakat_metal_prices_path}'][data-turbo-frame='modal']"
+    assert_select "dialog", text: /#{I18n.t("zakat.settings.fixed.jewellery_value")}/
 
     patch zakat_path(nisab_basis: "silver")
     assert_redirected_to zakat_path

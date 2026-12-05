@@ -90,6 +90,36 @@ module ZakatHelper
     t("zakat.dates.price_source", source: t("zakat.metal_prices.sources.#{price.source}"), date: format_date(price.date))
   end
 
+  def format_zakat_amount(money)
+    return unless money
+
+    # A small remaining amount still matters when settling an assessment.
+    if money.amount.nonzero? && money.amount.round.zero?
+      format_money(money, strip_insignificant_zeros: true)
+    else
+      format_money(money, precision: 0)
+    end
+  end
+
+  def zakat_debt_total(balance, currency:, date:)
+    return balance if balance.currency.iso_code == currency
+    return Money.new(0, currency) if balance.amount.zero?
+
+    rate = ExchangeRate.where(from_currency: balance.currency.iso_code, to_currency: currency, date: ..date)
+      .where("rate > 0").order(date: :desc).pick(:rate)
+    balance.exchange_to(currency, date: date, custom_rate: rate) if rate
+  end
+
+  # Use Sure's existing payment dates for display alongside the deduction.
+  def zakat_debt_due_date(account, as_of: Date.current)
+    case (liability = account.accountable)
+    when Loan
+      liability.amortization_schedule&.next_payment(as_of)&.date
+    when CreditCard
+      liability.next_payment_due_date(as_of: as_of)
+    end
+  end
+
   private
     def missing_data_readiness(item)
       text = t("zakat.summary.incomplete.missing_data.#{item.reason}", date: format_date(item.date), currency: Current.family.currency)

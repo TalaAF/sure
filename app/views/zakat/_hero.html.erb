@@ -14,7 +14,7 @@
 
       <div>
         <% if estimate %>
-          <p class="text-4xl font-semibold text-primary tabular-nums privacy-sensitive"><%= format_money(estimate) %></p>
+          <p class="text-4xl font-semibold text-primary tabular-nums privacy-sensitive"><%= format_zakat_amount(estimate) %></p>
         <% else %>
           <p class="text-4xl font-semibold text-subdued tabular-nums" aria-label="<%= t(".no_estimate") %>">—</p>
         <% end %>
@@ -28,12 +28,10 @@
           <div>
             <dt class="text-xs text-secondary"><%= t(".expected_completion") %></dt>
             <dd class="text-sm font-medium text-primary mt-0.5"><%= format_date(current.end_date) %></dd>
-            <dd class="text-xs text-secondary"><%= zakat_hijri_date(current.end_date) %></dd>
           </div>
           <div>
             <dt class="text-xs text-secondary"><%= t(".hawl_started") %></dt>
             <dd class="text-sm font-medium text-primary mt-0.5"><%= format_date(current.start_date) %></dd>
-            <dd class="text-xs text-secondary"><%= zakat_hijri_date(current.start_date) %></dd>
           </div>
         </dl>
       <% end %>
@@ -47,7 +45,7 @@
               <%= t(".pending", count: pending.size, date: format_date(latest.end_date)) %>
               <% if latest.assessable? %>
                 <span class="text-secondary">· <%= t(".pending_amount") %></span>
-                <span class="font-medium tabular-nums privacy-sensitive"><%= format_money(latest.zakat) %></span>
+                <span class="font-medium tabular-nums privacy-sensitive"><%= format_zakat_amount(latest.zakat) %></span>
               <% end %>
             </p>
           </div>

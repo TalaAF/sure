@@ -88,9 +88,9 @@ class Zakat::Breakdown
     money(lines.sum { |line| line.value.amount }) if lines.all?(&:value)
   end
 
-  # The debt line for one account, if it is deducted on this date.
-  def debt_line_for(account)
-    debts.find { |line| line.account.id == account.id }
+  # The line for one account, if it counts in the estimate on this date.
+  def line_for(account)
+    (asset_lines + metals + debts).find { |line| line.account.id == account.id }
   end
 
   def nisab_price

@@ -13,6 +13,7 @@ class Provider::MetalpriceApi < Provider
 
   BASE_URL = "https://api.metalpriceapi.com/v1"
   METALS = %w[XAU XAG].freeze
+  FREE_TIMEFRAME_DAYS = 5
 
   # One metal's USD price per troy ounce on `date`.
   Price = Data.define(:date, :metal, :per_troy_ounce)
@@ -23,9 +24,13 @@ class Provider::MetalpriceApi < Provider
   end
 
   # Price[] for every day in the range the API has, one request per metal.
-  def fetch_daily_prices(start_date:, end_date:)
+  def fetch_daily_prices(start_date:, end_date:, metals: METALS)
     with_provider_response do
-      METALS.flat_map do |metal|
+      unless (end_date - start_date).between?(0, FREE_TIMEFRAME_DAYS - 1)
+        raise Error, "MetalpriceAPI timeframe must span at most #{FREE_TIMEFRAME_DAYS} days"
+      end
+
+      metals.flat_map do |metal|
         body = get_json("/timeframe", start_date: start_date, end_date: end_date, base: "USD", currencies: metal)
         raise Error, "Unexpected MetalpriceAPI response" unless body["rates"].is_a?(Hash)
 

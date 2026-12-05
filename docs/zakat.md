@@ -76,7 +76,7 @@ The ruling does not define the exact boundaries of the installment period or how
 | A fixed amount | That amount, never more than the balance that day (for example, the installments due this year) |
 | Do not deduct | Nothing (for example, long-term debt deferred beyond the hawl) |
 
-Credit cards are treated as currently payable and default to the full balance. Loans and other liabilities need your choice; until you make it they are not deducted and the estimate is marked incomplete. A fixed amount is entered in the liability's own currency.
+Credit cards are treated as currently payable and default to the full balance. Loans and other liabilities need your choice; until you make it they are not deducted and the estimate is marked incomplete. A fixed amount is entered in the liability's own currency. The debt list shows the next payment date from a configured loan or credit card when Sure has one. This date is informational. It does not affect the deduction or the Hawl calculation. Other liabilities do not have a due date in Sure.
 
 ### Property
 
@@ -99,7 +99,7 @@ Sure values property with its existing balance history: on any day, a property c
 
   In Zakat details, choose "Personal use (jewellery worn for adornment)" only when all three hold. Otherwise choose "Savings".
 
-- **Jewellery setting.** On the Zakat page you can choose to **include** personal-use jewellery. It is exempt by default. The choice is saved per user as `zakat_include_personal_jewellery`.
+- **Fixed rule.** Personal-use jewellery is always left out of the estimate; there is no setting to include it. Gold and silver held for savings or trading are always included. A `zakat_include_personal_jewellery` value left in older user preferences is ignored.
 
 **Registering an item.** Track each gold or silver item as an Other asset account, named after the item, and add in its Zakat details: weight, karat (24, 22, 21 (default), 18, 14 or 9) or silver purity in per mille, what it is held for, and its acquisition date. An item is counted only once its acquisition date, weight and purity are all known; otherwise it needs review.
 
@@ -207,13 +207,13 @@ Outside scope is **not** the same as exempt.
 | Gold or silver missing acquisition date, weight or purity | Needs review | Cannot be valued day by day |
 | Gold held for savings or trading | Zakatable | `gold` |
 | Silver held for savings or trading | Zakatable | `precious_metals` |
-| Gold or silver as personal jewellery | Exempt, or Zakatable if you include jewellery | `jewellery_exemption` |
+| Gold or silver as personal jewellery | Exempt | `jewellery_exemption` |
 
 Trade inventory, merchandise and other business assets are outside the calculation scope; there is no account type for them. Only property held for resale is included as a commercial asset.
 
 ## Recording Zakat due and payments
 
-Payment tracking is kept separate from hawl tracking.
+Payment tracking is kept separate from hawl tracking. From an eligible transaction’s details, use **Apply to Zakat assessment** and choose the recorded Hawl. Sure uses the existing amount and date. Categories and tags remain optional and never credit an assessment automatically. You can still link an expense from the assessment or record a payment made outside Sure. Recording multiple payments keeps an accurate history. It does not create an installment plan or change when Zakat is due.
 
 - **Completed hawls awaiting review.** Completed periods shown on the History & Payments tab are saved with your Zakat settings and stay visible until recorded. If historical records change enough that Sure can no longer reproduce a pending period, it remains visible as needing review. Recording uses the current calculation for that exact period and asks you to review a changed estimate again. Recording it saves its completion date, net wealth, nisab and Zakat due (`ZakatAssessment`). A recorded amount never changes, even if later edits to your records change the recalculated estimate (the page shows the recalculated figure next to it when they differ) or a new hawl starts. A hawl with no amount (missing data on its completion day) cannot be recorded. Nor can a hawl whose period overlaps one you already recorded (possible only after past records are edited), so no months are counted twice.
 - **Payments** (`ZakatPayment`) are recorded against a recorded hawl, in full or in part. The page shows the amount due, paid and remaining, and the payment history. There are two kinds:
@@ -223,9 +223,11 @@ Payment tracking is kept separate from hawl tracking.
 
 ## The Zakat page
 
-The page has three tabs, and a **Settings** dialog for the nisab basis and personal-use jewellery.
+The page has three tabs, and a **Settings** dialog for the nisab basis. Settings also lists the fixed rules (rate, hawl length, personal-use jewellery not included, currency) and links to **Manage prices**, which shows the gold and silver prices in use today with their source and date, and lets you enter or delete local prices.
 
-- **Overview:** the estimated Zakat and its status, the lunar hawl cycle (twelve Umm al-Qura months from the hawl's start, from the same calculation), the calculation (eligible assets − deducted debts = net × 2.5%), the nisab tracker with metal prices, and a list of what needs your attention, each with a link to the form that resolves it. **View full breakdown** opens the line-by-line estimate.
+All amounts are shown in the family's base currency (Preferences). An account in another currency is converted with Sure's stored exchange rates, and its own balance is shown beside the converted value.
+
+- **Overview:** the estimated Zakat and its status, the lunar hawl cycle (twelve Umm al-Qura months from the hawl's start, from the same calculation), the calculation (eligible assets − deducted debts = net × 2.5%), the nisab tracker, and a list of what needs your attention, each with a link to the form that resolves it. **View full breakdown** opens the line-by-line estimate, including the price per gram, its source and date for the nisab and each metal item.
 - **Assets & Debts:** your accounts by category, with their totals and whether each is included, deducted or left out. **Add gold or silver** opens Sure's Other asset form; add the metal's weight and purity in its Zakat details afterwards.
 - **History & Payments:** completed hawls to review and record, and recorded Zakat with its payments.
 
