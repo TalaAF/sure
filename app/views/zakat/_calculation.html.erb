@@ -1,0 +1,50 @@
+<%# locals: (overview:) %>
+<% today = overview.breakdown %>
+<% complete = today.complete? %>
+<% rate = number_to_percentage(Zakat::Rules::RATE * 100, precision: 1) %>
+<%= render DS::Card.new(id: "zakat_calculation") do %>
+  <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+    <div>
+      <h2 class="text-sm font-medium text-primary"><%= t(".title") %></h2>
+      <p class="text-xs text-secondary"><%= t(".as_of", date: format_date(today.date)) %></p>
+    </div>
+    <%= render DS::Link.new(text: t(".view_breakdown"), icon: "list-tree", variant: :ghost, size: :sm, href: breakdown_zakat_path, frame: :drawer) %>
+  </div>
+
+  <% terms = [
+       [ "zakat_assets_total", t(".assets"), (today.assets_total if complete), nil ],
+       [ "zakat_debts_total", t(".debts"), (today.debts_total if complete), "−" ],
+       [ "zakat_net_wealth", t(".net"), today.net, "=" ]
+     ] %>
+  <div class="grid grid-cols-1 @2xl:grid-cols-[1fr_auto_1fr_auto_1fr] gap-2 items-stretch">
+    <% terms.each_with_index do |(id, label, value, sign), index| %>
+      <% last = index == terms.size - 1 %>
+      <% if sign %>
+        <div class="hidden @2xl:flex items-center justify-center text-lg font-medium text-subdued" aria-hidden="true"><%= sign %></div>
+      <% end %>
+      <div class="<%= class_names("flex items-baseline justify-between gap-3 @2xl:block rounded-lg bg-container-inset px-4 py-3 min-w-0", "border border-secondary" => last) %>" id="<%= id %>">
+        <p class="text-xs text-secondary">
+          <% if sign %><span class="@2xl:hidden text-subdued" aria-hidden="true"><%= sign %> </span><% end %><%= label %>
+        </p>
+        <p class="<%= class_names("text-primary tabular-nums privacy-sensitive truncate @2xl:text-lg", last ? "font-semibold" : "font-medium") %>">
+          <%= value ? format_money(value) : "—" %>
+        </p>
+      </div>
+    <% end %>
+  </div>
+
+  <div class="flex flex-wrap items-center justify-between gap-2 mt-3 text-sm">
+    <p class="text-secondary">
+      <span class="tabular-nums"><%= t(".times_rate", rate: rate) %></span>
+      <span class="text-subdued" aria-hidden="true">=</span>
+      <% if today.zakat %>
+        <span class="font-medium text-primary tabular-nums privacy-sensitive"><%= format_money(today.zakat) %></span>
+      <% else %>
+        <span class="text-secondary"><%= t(complete && today.nisab ? ".below_nisab" : ".cannot_determine") %></span>
+      <% end %>
+    </p>
+    <% unless complete %>
+      <p class="text-xs text-warning flex items-center gap-1"><%= icon "triangle-alert", size: "xs", color: "current" %><%= t(".incomplete") %></p>
+    <% end %>
+  </div>
+<% end %>

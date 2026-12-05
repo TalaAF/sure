@@ -10,6 +10,14 @@ class Zakat::Overview
   LINKABLE_LIMIT = 50
 
   Row = Data.define(:account, :classification)
+  # Something the user can act on to make the estimate complete or to move a
+  # hawl forward. kind: :completed_hawls, :account_review, :missing_data,
+  # :nisab_price or :start_unknown.
+  ReadinessItem = Data.define(:kind, :account, :reason, :date, :count) do
+    def initialize(kind:, account: nil, reason: nil, date: nil, count: nil)
+      super
+    end
+  end
   Nisab = Data.define(:basis, :grams, :price) do
     def value
       price&.value_of(grams)
@@ -70,6 +78,46 @@ class Zakat::Overview
       (:missing_data if calculation.relevant_gap),
       (:start_unknown if current&.may_have_started_earlier)
     ].compact
+  end
+
+  # Where the user stands today, from the calculation:
+  # - in_progress: a hawl is running and every day of it was valued
+  # - unverified:  a hawl is running, but some days lack data or it may have
+  #                started earlier than Sure can see
+  # - below_nisab: today's net is known and below the nisab, so no hawl runs
+  # - undetermined: today cannot be valued, so Sure cannot tell
+  def status
+    current = calculation.current_hawl
+    if current
+      current.continuity_unverified? || current.may_have_started_earlier ? :unverified : :in_progress
+    elsif calculation.today_unknown?
+      :undetermined
+    else
+      :below_nisab
+    end
+  end
+
+  def hawl_cycle
+    @hawl_cycle ||= Zakat::HawlCycle.for(calculation.current_hawl)
+  end
+
+  # What needs the user's attention, most pressing first. Each item points at
+  # an existing form; nothing here is scored.
+  def readiness_items
+    @readiness_items ||= begin
+      current = calculation.current_hawl
+      gap = calculation.relevant_gap
+      hawls = unrecorded_hawls
+      items = []
+      items << ReadinessItem.new(kind: :completed_hawls, count: hawls.size) if hawls.any?
+      account_groups.values.flatten.select { |row| row.classification.status == :needs_review }.each do |row|
+        items << ReadinessItem.new(kind: :account_review, account: row.account, reason: row.classification.reason)
+      end
+      items << ReadinessItem.new(kind: :missing_data, reason: gap.reason, date: gap.date) if gap
+      items << ReadinessItem.new(kind: :nisab_price, reason: nisab.basis) if nisab.price.nil? && gap&.reason != :price
+      items << ReadinessItem.new(kind: :start_unknown, date: current.start_date) if current&.may_have_started_earlier && calculation.confirmable_start_range
+      items
+    end
   end
 
   # Completed hawls the user has recorded, most recent first. They stay

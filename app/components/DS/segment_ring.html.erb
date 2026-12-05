@@ -1,0 +1,37 @@
+<div class="flex flex-col items-center gap-3">
+<%= tag.div class: "relative inline-flex shrink-0 motion-safe:transition motion-safe:duration-700 motion-safe:ease-out starting:opacity-0 starting:scale-95",
+            style: "width: #{size}px; height: #{size}px;",
+            **wrapper_aria do %>
+  <svg width="<%= size %>" height="<%= size %>" viewBox="0 0 <%= size %> <%= size %>">
+    <% arcs.each do |arc| %>
+      <g data-segment-state="<%= arc.state %>" class="motion-safe:transition-opacity hover:opacity-70">
+        <% if arc.title.present? %><title><%= arc.title %></title><% end %>
+        <circle cx="<%= center %>" cy="<%= center %>" r="<%= radius %>" fill="none"
+                stroke="<%= arc.state == :upcoming ? track_color : stroke_color %>"
+                stroke-opacity="<%= arc.state == :current ? "0.3" : "1" %>"
+                stroke-width="<%= stroke_width %>" stroke-linecap="round"
+                stroke-dasharray="<%= "#{arc.length} #{circumference}" %>"
+                transform="rotate(<%= arc.rotation %> <%= center %> <%= center %>)" />
+        <% if arc.state == :current && arc.fill_length.positive? %>
+          <circle cx="<%= center %>" cy="<%= center %>" r="<%= radius %>" fill="none"
+                  stroke="<%= stroke_color %>" stroke-width="<%= stroke_width %>" stroke-linecap="round"
+                  stroke-dasharray="<%= "#{arc.fill_length} #{circumference}" %>"
+                  transform="rotate(<%= arc.rotation %> <%= center %> <%= center %>)" />
+        <% end %>
+      </g>
+    <% end %>
+  </svg>
+  <% if content? %>
+    <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
+      <%= content %>
+    </div>
+  <% end %>
+<% end %>
+<% if legend.present? %>
+  <ul class="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs text-secondary" aria-hidden="true">
+    <% legend.each do |state, name| %>
+      <li class="flex items-center gap-1.5"><span class="h-2 w-2 rounded-full" style="<%= swatch_style(state) %>"></span><%= name %></li>
+    <% end %>
+  </ul>
+<% end %>
+</div>

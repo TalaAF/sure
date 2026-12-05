@@ -1,0 +1,12 @@
+<%# locals: (overview:) %>
+<div class="space-y-4">
+  <%= render "zakat/hero", overview: overview %>
+  <%= render "zakat/calculation", overview: overview %>
+
+  <div class="grid grid-cols-1 @4xl:grid-cols-2 gap-4 items-start">
+    <%= render "zakat/nisab_tracker", overview: overview %>
+    <%= render "zakat/readiness", overview: overview %>
+  </div>
+
+  <%= render "zakat/about" %>
+</div>

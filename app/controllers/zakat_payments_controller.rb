@@ -6,36 +6,36 @@ class ZakatPaymentsController < ApplicationController
   def create
     payment_id = params[:payment_id].to_s.presence
     if payment_id && !payment_id.match?(/\A[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\z/)
-      return redirect_to zakat_path, alert: t(".invalid_payment")
+      return redirect_to zakat_path(tab: "history"), alert: t(".invalid_payment")
     end
     if payment_id && @assessment.payments.exists?(payment_id)
-      return redirect_to zakat_path, notice: t(".success")
+      return redirect_to zakat_path(tab: "history"), notice: t(".success")
     end
 
     attrs = payment_params
     if params[:kind] == "linked_expense" && attrs[:entry].nil?
-      return redirect_to zakat_path, alert: t(".expense_not_found")
+      return redirect_to zakat_path(tab: "history"), alert: t(".expense_not_found")
     end
 
     payment = @assessment.payments.build(attrs)
     payment.id = payment_id if payment_id
 
     if payment.save || (payment_id && @assessment.payments.exists?(payment_id))
-      redirect_to zakat_path, notice: t(".success")
+      redirect_to zakat_path(tab: "history"), notice: t(".success")
     else
-      redirect_to zakat_path, alert: payment.errors.full_messages.to_sentence
+      redirect_to zakat_path(tab: "history"), alert: payment.errors.full_messages.to_sentence
     end
   rescue ActiveRecord::RecordNotUnique
     if payment_id && @assessment.payments.exists?(payment_id)
-      redirect_to zakat_path, notice: t(".success")
+      redirect_to zakat_path(tab: "history"), notice: t(".success")
     else
-      redirect_to zakat_path, alert: t(".already_linked")
+      redirect_to zakat_path(tab: "history"), alert: t(".already_linked")
     end
   end
 
   def destroy
     @assessment.payments.find(params[:id]).destroy!
-    redirect_to zakat_path, notice: t(".success")
+    redirect_to zakat_path(tab: "history"), notice: t(".success")
   end
 
   private

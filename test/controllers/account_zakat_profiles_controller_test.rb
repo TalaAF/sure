@@ -22,6 +22,19 @@ class AccountZakatProfilesControllerTest < ActionDispatch::IntegrationTest
     assert_equal "sole", account.reload.zakat_asset_profile.ownership
   end
 
+  test "a form opened from a Zakat tab returns to that tab, and ignores any other target" do
+    account = accounts(:depository)
+
+    get account_zakat_profile_path(account, zakat_tab: "assets")
+    assert_select "input[type='hidden'][name='zakat_tab'][value='assets']"
+
+    patch account_zakat_profile_path(account), params: { zakat_tab: "assets", zakat_asset_profile: { ownership: "sole" } }
+    assert_redirected_to zakat_path(tab: "assets")
+
+    patch account_zakat_profile_path(account), params: { zakat_tab: "https://example.com", zakat_asset_profile: { ownership: "sole" } }
+    assert_redirected_to account_path(account)
+  end
+
   test "owner records gold held as savings on an other asset account" do
     account = accounts(:other_asset)
 

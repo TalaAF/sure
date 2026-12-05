@@ -1,0 +1,8 @@
+<%= render DS::Dialog.new(variant: :drawer, width: "lg") do |dialog| %>
+  <% dialog.with_header(title: t(".title"), subtitle: t(".subtitle")) %>
+  <% dialog.with_body do %>
+    <div id="zakat_breakdown">
+      <%= render "zakat/breakdown", breakdown: @overview.breakdown %>
+    </div>
+  <% end %>
+<% end %>

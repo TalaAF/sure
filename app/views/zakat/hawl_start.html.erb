@@ -1,0 +1,25 @@
+<% current = @overview.calculation.current_hawl %>
+<%= render DS::Dialog.new(width: "md") do |dialog| %>
+  <% dialog.with_header(title: t(".title")) %>
+  <% dialog.with_body do %>
+    <% if @confirmable && current %>
+      <div class="space-y-4">
+        <p class="text-sm text-secondary"><%= t(".explanation", date: zakat_date(current.start_date)) %></p>
+        <%= styled_form_with url: zakat_path, method: :patch, class: "space-y-4", id: "zakat_confirm_start", data: { turbo_frame: "_top" } do |form| %>
+          <%= form.date_field :hawl_start_confirmed_on, label: t(".label"), min: @confirmable.first, max: @confirmable.last,
+                              value: Current.user.zakat_hawl_start_confirmed_on,
+                              help_text: t(".range", from: format_date(@confirmable.first), to: format_date(@confirmable.last)) %>
+          <div class="flex justify-end gap-2">
+            <% if Current.user.zakat_hawl_start_confirmed_on %>
+              <%= render DS::Link.new(text: t(".clear"), variant: :ghost, href: zakat_path(hawl_start_confirmed_on: ""),
+                                      data: { turbo_method: :patch, turbo_frame: "_top" }) %>
+            <% end %>
+            <%= render DS::Button.new(text: t(".submit"), type: :submit) %>
+          </div>
+        <% end %>
+      </div>
+    <% else %>
+      <p class="text-sm text-secondary"><%= t("zakat.update.no_start_to_confirm") %></p>
+    <% end %>
+  <% end %>
+<% end %>

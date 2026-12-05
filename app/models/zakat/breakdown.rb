@@ -83,6 +83,16 @@ class Zakat::Breakdown
     assets_total - debts_total if complete?
   end
 
+  # The sum of some asset lines, or nil when any of them cannot be valued.
+  def subtotal(lines)
+    money(lines.sum { |line| line.value.amount }) if lines.all?(&:value)
+  end
+
+  # The debt line for one account, if it is deducted on this date.
+  def debt_line_for(account)
+    debts.find { |line| line.account.id == account.id }
+  end
+
   def nisab_price
     calculation.prices(calculation.nisab_basis).on(date)
   end

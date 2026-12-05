@@ -1,0 +1,25 @@
+<%# locals: (overview:) %>
+<% items = overview.readiness_items %>
+<div id="zakat_readiness">
+  <%= render DS::Section.new(title: t(".title"), count: items.size) do %>
+    <% if items.any? %>
+      <% items.each do |item| %>
+        <% entry = zakat_readiness(item) %>
+        <%= render DS::ReviewRow.new do |row| %>
+          <% row.with_actions do %>
+            <%= render DS::Link.new(text: entry[:action], variant: :outline, size: :sm, href: entry[:href], frame: entry[:frame]) %>
+          <% end %>
+          <div class="flex items-start gap-2.5">
+            <%= icon entry[:icon], size: "sm", color: entry[:tone] == :warning ? "warning" : "default", class: "mt-0.5" %>
+            <p class="text-sm text-primary"><%= entry[:text] %></p>
+          </div>
+        <% end %>
+      <% end %>
+    <% else %>
+      <div class="flex items-center gap-2.5 px-4 py-3">
+        <%= icon "circle-check", size: "sm", color: "success" %>
+        <p class="text-sm text-secondary"><%= t(".all_set") %></p>
+      </div>
+    <% end %>
+  <% end %>
+</div>

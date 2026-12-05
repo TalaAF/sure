@@ -1,6 +1,6 @@
 # Zakat in Sure
 
-Sure estimates Zakat from your own financial records. It follows one methodology: the **Shafi'i school, with the rulings of Dar Al-Ifta Palestine** wherever those rulings are documented below.
+Sure estimates Zakat from your own financial records with one fixed method: one aggregate hawl across your eligible wealth, one Hijri (Umm al-Qura) year, a gold nisab of 85 g of pure gold by default (or 595 g of fine silver if you choose it), and a rate of 2.5%. Each rule's source is listed below. Sure offers no country or school selection.
 
 Every figure Sure shows is an **estimate**. It is not a fatwa and not a confirmed religious obligation. When data Sure needs is missing, it says the amount cannot be determined rather than showing a definitive figure.
 
@@ -13,7 +13,7 @@ The feature is in preview. Turn on preview features, then switch on **Zakat trac
 | Key | Source | Used for |
 |---|---|---|
 | `cash_nisab` | Supreme Fatwa Council of Palestine, decision 1/94/4, 2 Rajab 1415 AH / 22 December 1994, item 6, "نصاب زكاة المال". [darifta.ps #310](https://www.darifta.ps/majles/show.php?id=310) | Nisab for cash |
-| `silver_nisab` | Dar Al-Ifta Palestine, *Israa* magazine, issue 116, printed page 55. [israa-116.pdf](https://www.darifta.ps/israamagazine/116/116/files/israa-116.pdf#page=56) | Silver nisab in grams (alternative benchmark) |
+| `silver_nisab` | Dar Al-Ifta Palestine, *Israa* magazine, issue 116, printed page 55. [israa-116.pdf](https://www.darifta.ps/israamagazine/116/116/files/israa-116.pdf#page=56) | Silver nisab in grams |
 | `continuous_nisab` | al-Nawawi, *al-Majmu' Sharh al-Muhadhdhab*, vol. 6, pp. 19–20 (Dar al-Fikr). [ablibrary.net](https://ablibrary.net/book_content/b/3952/19?lang=ar) | Nisab must hold for the whole hawl |
 | `rate` | Dar Al-Ifta Palestine, fatwa #889, "حكم زكاة مال تم العثور عليه لاحقًا". [darifta.ps](https://www.darifta.ps/fatawa/showfatwa.php?subfatwa=حكم+زكاة+مال+تم+العثور+عليه+لاحقًا) | The 2.5% rate |
 | `property` | Dar Al-Ifta Palestine, *Fatawa* vol. 6, pp. 66–67. [fatawa6.pdf](https://darifta.ps/press/fatawa6/fatawa6.pdf#page=66) | Residence, rental and resale property |
@@ -44,7 +44,7 @@ The nisab in money is the local price of one gram of 24-karat bullion multiplied
 
 In code these are `CASH_NISAB_GOLD_GRAMS = 85` and `NISAB_GOLD_KARAT = 24`.
 
-**Silver benchmark (alternative).** On the Zakat page you can switch the nisab to 595 g of fine silver. This is an alternative estimation benchmark only. The official Palestinian cash nisab is the gold one, and gold is the default. Decision 1/94/4 gives the silver nisab as 200 dirham, and *Israa* 116 (printed page 55) converts it to grams:
+**Silver nisab.** In Zakat settings you can switch the nisab to 595 g of fine silver. Gold is the default. Decision 1/94/4 gives the silver nisab as 200 dirham, and *Israa* 116 (printed page 55) converts it to grams:
 
 > ونصاب الفضة مائتا درهم، ووزن الدرهم 2.975، فيكون نصاب الفضة 595غم.
 
@@ -52,7 +52,7 @@ The silver nisab is 200 dirham at 2.975 g each, which is 595 g. In code this is 
 
 ### Nisab must be held for the whole hawl
 
-In the Shafi'i school (with the Maliki and Hanbali schools and the majority), the nisab must exist **throughout** the lunar year:
+Sure requires the nisab to be held **throughout** the lunar year, as al-Nawawi states in al-Majmu':
 
 > يشترط في المال الذي تجب الزكاة في عينه ويعتبر فيه الحول وجود النصاب في جميع الحول
 
@@ -136,7 +136,7 @@ Each run checks for dates missing either metal in the 29-day window. It requests
 
 **Dates are publication dates.** With no usable price for a date, anything that depends on it is reported as missing data, not estimated.
 
-**Limitations.** Market prices are international midpoint prices, not Palestinian local market prices, and differ from what local dealers charge. Enter your local price for a hawl completion date if you want the assessment to reflect your local market.
+**Limitations.** Market prices are international midpoint prices, not local market prices, and differ from what local dealers charge. Enter your local price for a hawl completion date if you want the assessment to reflect your local market.
 
 ### How the estimate is calculated
 
@@ -215,19 +215,19 @@ Trade inventory, merchandise and other business assets are outside the calculati
 
 Payment tracking is kept separate from hawl tracking.
 
-- **Completed hawls awaiting review.** Completed periods shown on the dashboard are saved with your Zakat settings and stay visible until recorded. If historical records change enough that Sure can no longer reproduce a pending period, it remains visible as needing review. Recording uses the current calculation for that exact period and asks you to review a changed estimate again. Recording it saves its completion date, net wealth, nisab and Zakat due (`ZakatAssessment`). A recorded amount never changes, even if later edits to your records change the recalculated estimate (the page shows the recalculated figure next to it when they differ) or a new hawl starts. A hawl with no amount (missing data on its completion day) cannot be recorded. Nor can a hawl whose period overlaps one you already recorded (possible only after past records are edited), so no months are counted twice.
+- **Completed hawls awaiting review.** Completed periods shown on the History & Payments tab are saved with your Zakat settings and stay visible until recorded. If historical records change enough that Sure can no longer reproduce a pending period, it remains visible as needing review. Recording uses the current calculation for that exact period and asks you to review a changed estimate again. Recording it saves its completion date, net wealth, nisab and Zakat due (`ZakatAssessment`). A recorded amount never changes, even if later edits to your records change the recalculated estimate (the page shows the recalculated figure next to it when they differ) or a new hawl starts. A hawl with no amount (missing data on its completion day) cannot be recorded. Nor can a hawl whose period overlaps one you already recorded (possible only after past records are edited), so no months are counted twice.
 - **Payments** (`ZakatPayment`) are recorded against a recorded hawl, in full or in part. The page shows the amount due, paid and remaining, and the payment history. There are two kinds:
   - **Linked expense:** an existing expense transaction in an account you own. Transfers, credit-card repayments, excluded entries and pending transactions are ineligible. Its amount and date are copied, converted to the Zakat currency with Sure's stored exchange rate. The money already left that account, so its balance already reflects the payment. An expense can be linked only once. When you no longer own the account, the linked entry details are hidden and the payment amount stays in your history. If the transaction is later deleted, the payment stays as a payment record.
   - **Payment record only:** an amount and date you enter. It changes no account balance. If the money left an account you track in Sure, add an expense transaction there and link it instead.
 - **No double deduction.** Payments only reduce what remains due on their recorded hawl. They are never subtracted from zakatable wealth.
 
-## Differences between the Shafi'i school and the Palestinian rulings
+## The Zakat page
 
-| Topic | Classical Shafi'i | Dar Al-Ifta Palestine | Sure |
-|---|---|---|---|
-| Nisab for money | Separate nisabs for gold (20 mithqal) and silver (200 dirham). Paper money is not addressed in classical texts. | Gold nisab for paper currency, 85 g of 24K (#310) | Palestinian ruling |
-| Continuity of nisab | Throughout the hawl (al-Majmu'). Abu Hanifa: start and end of the hawl only. | Not stated in the sources above | Shafi'i rule |
-| Debts | Pending | Payable debts and the annual installment are deducted before the nisab; deferred installments are not (decision 2/95) | Palestinian ruling, applied once the details below are settled |
+The page has three tabs, and a **Settings** dialog for the nisab basis and personal-use jewellery.
+
+- **Overview:** the estimated Zakat and its status, the lunar hawl cycle (twelve Umm al-Qura months from the hawl's start, from the same calculation), the calculation (eligible assets − deducted debts = net × 2.5%), the nisab tracker with metal prices, and a list of what needs your attention, each with a link to the form that resolves it. **View full breakdown** opens the line-by-line estimate.
+- **Assets & Debts:** your accounts by category, with their totals and whether each is included, deducted or left out. **Add gold or silver** opens Sure's Other asset form; add the metal's weight and purity in its Zakat details afterwards.
+- **History & Payments:** completed hawls to review and record, and recorded Zakat with its payments.
 
 ## Pending verification
 

@@ -1,10 +1,25 @@
 class ZakatController < ApplicationController
   include ZakatGateable
 
+  TABS = %w[overview assets history].freeze
+
+  before_action :set_overview, only: %i[show settings breakdown hawl_start]
+
   def show
     @breadcrumbs = [ [ t("breadcrumbs.home"), root_path ], [ t("breadcrumbs.zakat"), nil ] ]
-    @overview = Zakat::Overview.new(user: Current.user)
+    @tab = params[:tab].presence_in(TABS) || TABS.first
     @overview.remember_completed_hawls
+  end
+
+  # Dialogs opened from the page into the modal frame.
+  def settings
+  end
+
+  def breakdown
+  end
+
+  def hawl_start
+    @confirmable = @overview.calculation.confirmable_start_range
   end
 
   # Saves the user's Zakat settings: the nisab basis, whether personal-use
@@ -28,10 +43,13 @@ class ZakatController < ApplicationController
       end
     end
 
-    redirect_to zakat_path
+    redirect_to zakat_path(tab: params[:tab].presence_in(TABS))
   end
 
   private
+    def set_overview
+      @overview = Zakat::Overview.new(user: Current.user)
+    end
     def confirmed_start
       return if params[:hawl_start_confirmed_on].blank?
 

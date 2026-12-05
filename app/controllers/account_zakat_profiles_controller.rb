@@ -9,13 +9,19 @@ class AccountZakatProfilesController < ApplicationController
 
   def update
     if @profile.update(profile_params)
-      frame_redirect_to account_path(@account), notice: t(".success")
+      frame_redirect_to return_path, notice: t(".success")
     else
       render :show, status: :unprocessable_entity
     end
   end
 
   private
+    # Back to the Zakat tab the form was opened from, otherwise the account.
+    def return_path
+      tab = params[:zakat_tab].presence_in(ZakatController::TABS)
+      tab ? zakat_path(tab: tab) : account_path(@account)
+    end
+
     # Only the account's owner declares its Zakat details, and only for the
     # account types that take part in the estimate.
     def set_account

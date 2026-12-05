@@ -1,0 +1,35 @@
+<%= render DS::Disclosure.new(title: t(".title"), variant: :card, id: "zakat_about") do |disclosure| %>
+  <% disclosure.with_summary_content do %>
+    <div class="flex items-center gap-2">
+      <%= disclosure_chevron %>
+      <%= icon "book-open", size: "sm" %>
+      <h2 class="text-sm font-medium text-primary"><%= t(".title") %></h2>
+    </div>
+  <% end %>
+  <div class="mt-4 space-y-4 text-sm">
+    <dl class="grid grid-cols-1 @2xl:grid-cols-3 gap-3">
+      <% { rate: number_to_percentage(Zakat::Rules::RATE * 100, precision: 1), hawl: t(".hawl_value"), currency: Current.family.currency }.each do |key, value| %>
+        <div class="rounded-lg bg-container-inset px-3 py-2">
+          <dt class="text-xs text-secondary"><%= t(".facts.#{key}") %></dt>
+          <dd class="text-sm font-medium text-primary"><%= value %></dd>
+        </div>
+      <% end %>
+    </dl>
+
+    <div class="space-y-2 text-secondary">
+      <p><%= t(".method") %></p>
+      <p id="zakat_ownership_assumption"><%= t(".ownership_assumption") %></p>
+    </div>
+
+    <div>
+      <h3 class="text-xs font-medium uppercase text-secondary mb-1"><%= t(".limitations_title") %></h3>
+      <ul class="text-xs text-secondary space-y-1 list-disc pl-4" id="zakat_limitations">
+        <% %w[aggregation continuity metals history prices].each do |limitation| %>
+          <li><%= t(".limitations.#{limitation}") %></li>
+        <% end %>
+      </ul>
+    </div>
+
+    <p class="text-xs text-secondary"><%= t(".references") %></p>
+  </div>
+<% end %>

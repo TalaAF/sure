@@ -201,6 +201,16 @@ class Zakat::HijriCalendar
       to_gregorian(year, hijri.month, [ hijri.day, month_length(year, hijri.month) ].min)
     end
 
+    # The same Hijri day `months` lunar months from `date`, falling back to
+    # the month's last day like add_years. Twelve months equal add_years(1).
+    def add_months(date, months)
+      hijri = to_hijri(date)
+      index = hijri.year * 12 + hijri.month - 1 + months
+      year, month = index.divmod(12)
+      month += 1
+      to_gregorian(year, month, [ hijri.day, month_length(year, month) ].min)
+    end
+
     private
       def month_index(year, month)
         unless year.between?(FIRST_YEAR, LAST_YEAR) && month.between?(1, 12)

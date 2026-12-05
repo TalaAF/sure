@@ -1,0 +1,37 @@
+<%# locals: (overview:) %>
+<% groups = overview.account_groups %>
+<% today = overview.breakdown %>
+<% sections = {
+     cash: { rows: groups[:cash], total: today.subtotal(today.cash) },
+     metals: { rows: groups[:gold] + groups[:silver], total: today.subtotal(today.metals) },
+     property: { rows: groups[:property], total: today.subtotal(today.property) },
+     debts: { rows: groups[:debts], total: (today.debts_total if today.debts.all?(&:deducted)) }
+   } %>
+<div class="space-y-4">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <p class="text-sm text-secondary max-w-prose"><%= t(".intro") %></p>
+    <%= render DS::Link.new(text: t(".add_metal"), icon: "plus", variant: :primary,
+                            href: new_other_asset_path(return_to: zakat_path(tab: "assets")), frame: :modal) %>
+  </div>
+
+  <% sections.each do |key, section| %>
+    <%= render "zakat/account_group", group: key, rows: section[:rows], total: section[:total], overview: overview %>
+  <% end %>
+
+  <% if groups[:other].any? %>
+    <%= render DS::Disclosure.new(title: t(".other_title", count: groups[:other].size), variant: :card, id: "zakat_group_other") do |disclosure| %>
+      <% disclosure.with_summary_content do %>
+        <div class="flex items-center gap-2">
+          <%= disclosure_chevron %>
+          <h2 class="text-sm font-medium text-primary"><%= t(".other_title", count: groups[:other].size) %></h2>
+        </div>
+        <p class="text-xs text-secondary mt-1 pl-6"><%= t(".other_hint") %></p>
+      <% end %>
+      <div class="divide-y divide-subdued mt-2 -mx-4">
+        <% groups[:other].each do |row| %>
+          <%= render "zakat/account_row", row: row, overview: overview %>
+        <% end %>
+      </div>
+    <% end %>
+  <% end %>
+</div>

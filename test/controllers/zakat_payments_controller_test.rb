@@ -12,7 +12,7 @@ class ZakatPaymentsControllerTest < ActionDispatch::IntegrationTest
   test "records a payment-only record" do
     post zakat_assessment_payments_path(@assessment), params: { kind: "record_only", zakat_payment: { amount: "200", paid_on: "2025-12-25", note: "Mosque" } }
 
-    assert_redirected_to zakat_path
+    assert_redirected_to zakat_path(tab: "history")
     payment = @assessment.payments.sole
     assert_equal [ BigDecimal(200), Date.new(2025, 12, 25), "Mosque", false ], [ payment.amount, payment.paid_on, payment.note, payment.linked_expense? ]
   end
@@ -23,7 +23,7 @@ class ZakatPaymentsControllerTest < ActionDispatch::IntegrationTest
     assert_difference "ZakatPayment.count", 1 do
       2.times { post zakat_assessment_payments_path(@assessment), params: params }
     end
-    assert_redirected_to zakat_path
+    assert_redirected_to zakat_path(tab: "history")
   end
 
   test "links an existing expense transaction" do
@@ -68,7 +68,7 @@ class ZakatPaymentsControllerTest < ActionDispatch::IntegrationTest
 
     delete zakat_assessment_payment_path(@assessment, payment)
 
-    assert_redirected_to zakat_path
+    assert_redirected_to zakat_path(tab: "history")
     assert_not ZakatPayment.exists?(payment.id)
   end
 

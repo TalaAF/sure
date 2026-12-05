@@ -5,56 +5,74 @@
     <% if assessments.any? %>
       <% assessments.each do |assessment| %>
         <% recalculated = overview.hawl_for(assessment) %>
-        <div class="px-4 py-3 space-y-3" id="<%= dom_id(assessment) %>">
-          <div class="flex items-start justify-between gap-4">
-            <div>
+        <% due = assessment.zakat_due_money %>
+        <% paid_percent = due.amount.positive? ? (assessment.paid.amount * 100 / due.amount) : 100 %>
+        <div class="px-4 py-4 space-y-4" id="<%= dom_id(assessment) %>">
+          <div class="flex flex-wrap items-start justify-between gap-4">
+            <div class="min-w-0">
               <p class="text-sm font-medium text-primary"><%= t(".hawl_completed", date: zakat_date(assessment.hawl_end_date)) %></p>
               <p class="text-xs text-secondary"><%= t(".recorded_on", date: format_date(assessment.created_at.to_date)) %></p>
-              <% if recalculated.nil? || recalculated.zakat != assessment.zakat_due_money %>
+              <% if recalculated.nil? || recalculated.zakat != due %>
                 <p class="text-xs text-secondary">
                   <%= recalculated&.zakat ? t(".recalculated", amount: format_money(recalculated.zakat)) : t(".recalculated_differs") %>
                 </p>
               <% end %>
             </div>
-            <%= render DS::Pill.new(label: t(".statuses.#{assessment.status}"), tone: assessment.status == :paid ? :success : :warning, size: :sm) %>
+            <%= render DS::Pill.new(label: t(".statuses.#{assessment.status}"), tone: { paid: :success, partial: :info }.fetch(assessment.status, :warning), marker: false, show_dot: true) %>
           </div>
 
-          <dl class="space-y-1 text-sm">
-            <%= render DS::DetailRow.new(label: t(".due"), value: format_money(assessment.zakat_due_money), value_class: "tabular-nums privacy-sensitive") %>
-            <%= render DS::DetailRow.new(label: t(".paid"), value: format_money(assessment.paid), value_class: "tabular-nums privacy-sensitive") %>
-            <%= render DS::DetailRow.new(label: t(".remaining"), value: format_money(assessment.remaining), value_class: "tabular-nums privacy-sensitive font-medium") %>
-          </dl>
+          <div class="space-y-2">
+            <%= render DS::ProgressBar.new(percent: paid_percent, tone: assessment.status == :paid ? :success : :warning, size: :md,
+                                           label: t(".paid_progress", percent: paid_percent.to_f.round)) %>
+            <dl class="grid grid-cols-3 gap-2 text-sm">
+              <% { due: due, paid: assessment.paid, remaining: assessment.remaining }.each do |key, value| %>
+                <div class="<%= class_names("min-w-0", "text-right" => key == :remaining, "text-center" => key == :paid) %>">
+                  <dt class="text-xs text-secondary"><%= t(".#{key}") %></dt>
+                  <dd class="<%= class_names("tabular-nums privacy-sensitive truncate text-primary", key == :remaining ? "font-semibold" : "font-medium") %>"><%= format_money(value) %></dd>
+                </div>
+              <% end %>
+            </dl>
+          </div>
 
           <% if assessment.payments.any? %>
             <div>
-              <p class="text-xs font-medium text-primary mb-1"><%= t(".history") %></p>
-              <dl class="space-y-1 text-sm">
+              <h3 class="text-xs font-medium uppercase text-secondary mb-1"><%= t(".history") %></h3>
+              <ul class="divide-y divide-subdued rounded-lg bg-container-inset">
                 <% assessment.payments.each do |payment| %>
-                  <%= render DS::DetailRow.new(label: format_date(payment.paid_on), align: :center) do |row| %>
-                    <% row.with_value do %>
-                      <span class="tabular-nums privacy-sensitive"><%= format_money(payment.amount_money) %></span>
+                  <li class="flex items-center justify-between gap-3 px-3 py-2">
+                    <div class="min-w-0">
+                      <p class="text-sm text-primary"><%= format_date(payment.paid_on) %></p>
+                      <p class="text-xs text-secondary">
+                        <% if (entry = payment.visible_linked_entry(Current.user)) %>
+                          <%= t(".linked_expense", name: entry.name, account: entry.account.name) %>
+                        <% elsif payment.linked_expense? %>
+                          <%= t(".linked_expense_unavailable") %>
+                        <% else %>
+                          <%= t(".record_only") %>
+                        <% end %>
+                        <% if payment.note.present? %>· <%= payment.note %><% end %>
+                      </p>
+                    </div>
+                    <div class="flex items-center gap-1 shrink-0">
+                      <span class="text-sm font-medium text-primary tabular-nums privacy-sensitive"><%= format_money(payment.amount_money) %></span>
                       <%= render DS::Button.new(variant: :icon, icon: "trash-2", href: zakat_assessment_payment_path(assessment, payment), method: :delete,
                                                 "aria-label": t(".delete_payment"), confirm: CustomConfirm.for_resource_deletion(t(".payment"))) %>
-                    <% end %>
-                  <% end %>
-                  <p class="text-xs text-secondary">
-                    <% if (entry = payment.visible_linked_entry(Current.user)) %>
-                      <%= t(".linked_expense", name: entry.name, account: entry.account.name) %>
-                    <% elsif payment.linked_expense? %>
-                      <%= t(".linked_expense_unavailable") %>
-                    <% else %>
-                      <%= t(".record_only") %>
-                    <% end %>
-                    <% if payment.note.present? %>· <%= payment.note %><% end %>
-                  </p>
+                    </div>
+                  </li>
                 <% end %>
-              </dl>
+              </ul>
             </div>
           <% end %>
 
-          <%= render DS::Disclosure.new(title: t(".add_payment")) do %>
+          <%= render DS::Disclosure.new(title: t(".add_payment"), variant: :card_inset, open: assessment.payments.none? && assessment.status != :paid) do |disclosure| %>
+            <% disclosure.with_summary_content do %>
+              <div class="flex items-center gap-2 text-sm font-medium text-primary">
+                <%= disclosure_chevron %>
+                <%= t(".add_payment") %>
+              </div>
+            <% end %>
             <%= styled_form_with scope: :zakat_payment, url: zakat_assessment_payments_path(assessment), method: :post,
-                                 class: "space-y-3", data: { controller: "frequency-fields" } do |form| %>
+                                 class: "space-y-3 mt-3", data: { controller: "frequency-fields" } do |form| %>
               <%= hidden_field_tag :payment_id, SecureRandom.uuid, id: nil %>
               <%= form.select :kind, [ [ t(".kinds.record_only"), "record_only" ], [ t(".kinds.linked_expense"), "linked_expense" ] ],
                               { label: t(".kind") },
@@ -62,7 +80,8 @@
 
               <div data-frequency-fields-target="group" data-presets="record_only" class="space-y-3">
                 <p class="text-xs text-secondary"><%= t(".record_only_help") %></p>
-                <%= form.number_field :amount, label: t(".amount", currency: assessment.currency), step: assessment.zakat_due_money.currency.step, min: 0, required: true %>
+                <%= form.number_field :amount, label: t(".amount", currency: assessment.currency), step: due.currency.step, min: 0, required: true,
+                                      value: (format("%.#{due.currency.default_precision}f", assessment.remaining.amount) if assessment.remaining.amount.positive?) %>
                 <%= form.date_field :paid_on, label: t(".paid_on"), value: Date.current, max: Date.current, required: true %>
               </div>
 
@@ -74,13 +93,15 @@
               </div>
 
               <%= form.text_field :note, label: t(".note") %>
-              <%= render DS::Button.new(text: t(".save_payment"), type: :submit, size: :sm) %>
+              <div class="flex justify-end">
+                <%= render DS::Button.new(text: t(".save_payment"), type: :submit) %>
+              </div>
             <% end %>
           <% end %>
         </div>
       <% end %>
     <% else %>
-      <p class="px-4 py-3 text-sm text-secondary"><%= t(".none") %></p>
+      <%= render DS::EmptyState.new(icon: "receipt-text", icon_size: "lg", title: t(".none_title"), description: t(".none"), class: "py-8") %>
     <% end %>
   <% end %>
 </div>

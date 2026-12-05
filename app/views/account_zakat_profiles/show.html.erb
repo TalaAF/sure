@@ -2,6 +2,7 @@
   <% dialog.with_header(title: t(".title"), subtitle: @account.name) %>
   <% dialog.with_body do %>
     <%= styled_form_with model: @profile, url: account_zakat_profile_path(@account), method: :patch, class: "space-y-4" do |form| %>
+      <%= hidden_field_tag :zakat_tab, params[:zakat_tab], id: nil if params[:zakat_tab].present? %>
       <% if @profile.errors.any? %>
         <%= render DS::Alert.new(message: @profile.errors.full_messages.to_sentence, variant: :error) %>
       <% end %>

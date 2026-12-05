@@ -185,7 +185,7 @@ module ApplicationHelper
       {
         name: t("layouts.application.nav.zakat"),
         path: zakat_path,
-        icon: "coins",
+        icon: "moon",
         icon_custom: false,
         active: page_active?(zakat_path)
       }

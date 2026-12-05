@@ -1,6 +1,5 @@
-# Verified Zakat rules for the Shafi'i school with Palestinian Dar Al-Ifta
-# rulings. Only rules with a documented source belong here; everything else is
-# listed under "Pending verification" in docs/zakat.md.
+# The fixed values of Sure's Zakat method. Each one has a documented source,
+# listed in SOURCES and docs/zakat.md.
 module Zakat::Rules
   # Supreme Fatwa Council of Palestine, decision 1/94/4 (2 Rajab 1415 AH /
   # 22 Dec 1994), item 6: paper currency uses the gold nisab of 20 mithqal at
@@ -8,8 +7,8 @@ module Zakat::Rules
   CASH_NISAB_GOLD_GRAMS = 85
   NISAB_GOLD_KARAT = 24
 
-  # Israa magazine 116, p. 55: 200 dirham at 2.975 g each (595 g). An
-  # alternative benchmark only; the official Palestinian cash nisab is gold.
+  # Israa magazine 116, p. 55: 200 dirham at 2.975 g each (595 g). Gold is
+  # the default basis; the user can choose silver.
   SILVER_NISAB_GRAMS = 595
   NISAB_BASES = %w[gold silver].freeze
 

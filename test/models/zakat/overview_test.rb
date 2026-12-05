@@ -64,4 +64,50 @@ class Zakat::OverviewTest < ActiveSupport::TestCase
                  @overview.needs_review_count
     assert @overview.needs_review_count.positive?
   end
+
+  test "status is undetermined when today cannot be priced" do
+    assert_nil @overview.calculation.current_hawl
+    assert @overview.calculation.today_unknown?
+    assert_equal :undetermined, @overview.status
+  end
+
+  test "a running hawl is in progress, and unverified when it may have started earlier" do
+    @family.update!(currency: "USD")
+    price_gold_since(Date.current - 20)
+    savings = @family.accounts.create!(name: "Savings", owner: @user, balance: 0, currency: "USD", accountable: Depository.new)
+    savings.balances.create!(date: Date.current - 20, balance: 1_000_000, start_cash_balance: 1_000_000, currency: "USD")
+    overview = Zakat::Overview.new(user: @user)
+
+    assert overview.calculation.current_hawl
+    assert_equal :unverified, overview.status
+    assert_equal 12, overview.hawl_cycle.months.size
+    assert_includes overview.readiness_items.map(&:kind), :start_unknown
+  end
+
+  test "status is below the nisab when today is valued under it" do
+    @family.update!(currency: "USD")
+    price_gold_since(Date.current - 5)
+    @user.accessible_accounts.where(owner: @user).find_each { |account| account.create_zakat_asset_profile!(ownership: "shared") if ZakatAssetProfile.supported?(account) }
+    overview = Zakat::Overview.new(user: @user)
+
+    assert_nil overview.calculation.current_hawl
+    assert_not overview.calculation.today_unknown?
+    assert_equal :below_nisab, overview.status
+    assert_nil overview.hawl_cycle
+  end
+
+  test "readiness lists each account that needs review with its reason" do
+    items = @overview.readiness_items.select { |item| item.kind == :account_review }
+    review_rows = @overview.account_groups.values.flatten.select { |row| row.classification.status == :needs_review }
+
+    assert_equal review_rows.map(&:account), items.map(&:account)
+    assert_equal review_rows.map { |row| row.classification.reason }, items.map(&:reason)
+  end
+
+  private
+    def price_gold_since(date)
+      ExchangeRate.upsert_all((date..Date.current).map { |day|
+        { from_currency: "XAU", to_currency: "USD", date: day, rate: Zakat::MetalPrice::TROY_OUNCE_GRAMS * 100 }
+      }, unique_by: %i[from_currency to_currency date])
+    end
 end

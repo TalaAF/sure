@@ -1,0 +1,48 @@
+<%# locals: (overview:) %>
+<% cycle = overview.hawl_cycle %>
+<% current = overview.calculation.current_hawl %>
+<% completed = cycle&.completed_months || 0 %>
+<% months = Zakat::HawlCycle::MONTHS %>
+<div class="@3xl:col-span-2 flex flex-col items-center gap-4 border-t border-subdued pt-5 @3xl:border-t-0 @3xl:pt-0 @3xl:border-l @3xl:pl-6" id="zakat_hawl">
+  <h2 class="self-start text-sm font-medium text-secondary"><%= t(".title") %></h2>
+
+  <%= render DS::SegmentRing.new(
+        segments: zakat_cycle_segments(cycle),
+        current_percent: cycle&.current_month_percent || 0,
+        tone: overview.status == :unverified ? :warning : :success,
+        size: 168,
+        legend: (%i[complete current upcoming].index_with { |state| t(".legend.#{state}") } if cycle),
+        label: cycle ? t(".ring_label", completed: completed, total: months, percent: cycle.percent) : t(".ring_label_idle")
+      ) do %>
+    <p class="text-2xl font-semibold text-primary tabular-nums"><%= t(".months_fraction", completed: completed, total: months) %></p>
+    <p class="text-xs text-secondary"><%= t(".lunar_months") %></p>
+  <% end %>
+
+  <% if cycle %>
+    <div class="flex items-center gap-3 text-sm" aria-hidden="true">
+      <span class="font-medium text-primary tabular-nums"><%= t(".percent_complete", percent: cycle.percent) %></span>
+      <span class="text-subdued">·</span>
+      <span class="text-secondary tabular-nums"><%= t(".days_left", count: cycle.remaining_days) %></span>
+    </div>
+
+    <% if current.continuity_unverified? || current.start_confirmed || current.may_have_started_earlier %>
+      <div class="w-full space-y-1 text-xs">
+        <% if current.start_confirmed %>
+          <p class="text-secondary flex items-center gap-1.5"><%= icon "circle-check", size: "xs" %><%= t(".start_confirmed") %></p>
+        <% end %>
+        <% if current.continuity_unverified? %>
+          <p class="text-warning flex items-start gap-1.5"><%= icon "triangle-alert", size: "xs", class: "mt-0.5 shrink-0", color: "current" %><%= t(".continuity_unverified", count: current.unverified_days, date: format_date(current.first_unverified_on)) %></p>
+        <% end %>
+        <% if current.may_have_started_earlier %>
+          <p class="text-secondary flex items-start gap-1.5"><%= icon "info", size: "xs", class: "mt-0.5 shrink-0" %><%= t(".may_have_started_earlier") %></p>
+        <% end %>
+      </div>
+      <% if (current.may_have_started_earlier || current.start_confirmed) && overview.calculation.confirmable_start_range %>
+        <%= render DS::Link.new(text: t(current.start_confirmed ? ".change_start" : ".confirm_start"), icon: "calendar-search",
+                                variant: :outline, size: :sm, href: hawl_start_zakat_path, frame: :modal) %>
+      <% end %>
+    <% end %>
+  <% else %>
+    <p class="text-sm text-secondary text-center max-w-xs"><%= t(".idle.#{overview.status}") %></p>
+  <% end %>
+</div>

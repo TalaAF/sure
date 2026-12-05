@@ -70,4 +70,4 @@ en:
           description: Opt in to in-progress features tagged preview or canary.
         zakat:
           title: Zakat tracking
-          description: Estimate your Zakat from your accounts, following the Shafi'i school with Palestinian Dar Al-Ifta rulings. Results are estimates, not a fatwa.
+          description: Estimate your Zakat from your accounts, with a gold or silver nisab and one lunar-year hawl. Results are estimates, not a religious ruling.

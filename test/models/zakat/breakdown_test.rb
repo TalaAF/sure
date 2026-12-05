@@ -56,6 +56,19 @@ class Zakat::BreakdownTest < ActiveSupport::TestCase
     assert_equal Money.new(200, "USD"), line.deducted
   end
 
+  test "subtotals a group of lines, or gives nil when one cannot be valued" do
+    breakdown = Zakat::Overview.new(user: @user, as_of: @as_of).breakdown(@completion)
+
+    assert_equal Money.new(2_100, "USD"), breakdown.subtotal(breakdown.metals)
+    assert_equal breakdown.assets_total, breakdown.subtotal(breakdown.cash + breakdown.property + breakdown.metals)
+    assert_equal @card, breakdown.debt_line_for(@card).account
+    assert_nil breakdown.debt_line_for(@cash)
+
+    ExchangeRate.where(from_currency: "XAU", date: (@as_of - 10)..@as_of).delete_all
+    today = Zakat::Overview.new(user: @user, as_of: @as_of).breakdown
+    assert_nil today.subtotal(today.metals)
+  end
+
   private
     def create_account(name, accountable, balance, profile: nil)
       account = @family.accounts.create!(name: "#{name} #{SecureRandom.hex(3)}", owner: @user, balance: 0, currency: "USD",

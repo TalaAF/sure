@@ -27,7 +27,7 @@ class ZakatAssessmentsControllerTest < ActionDispatch::IntegrationTest
     assert_difference "ZakatAssessment.count", 1 do
       post zakat_assessments_path, params: { hawl_end_date: @completion.iso8601 }
     end
-    assert_redirected_to zakat_path
+    assert_redirected_to zakat_path(tab: "history")
     assessment = @user.zakat_assessments.last
     assert_equal [ @completion, BigDecimal(250) ], [ assessment.hawl_end_date, assessment.zakat_due ]
 

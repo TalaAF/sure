@@ -35,20 +35,77 @@ class ZakatControllerTest < ActionDispatch::IntegrationTest
     assert_select "a[href='#{zakat_path}']"
   end
 
-  test "the dashboard lists accounts by category with the breakdown and its limitations" do
+  test "the page splits overview, assets and history into tabs with the limitations on demand" do
     set_preferences(preview: true, zakat: true)
 
     get zakat_path
 
     assert_response :success
-    %i[cash gold silver property debts].each { |group| assert_select "#zakat_group_#{group}" }
+    assert_select "[data-testid='zakat-tabs'] [role='tab']", count: 3
+    assert_select "[role='tabpanel']:not(.hidden) #zakat_hero"
+    assert_select "[role='tabpanel'].hidden #zakat_group_cash"
+    %i[cash metals property debts].each { |group| assert_select "#zakat_group_#{group}" }
     assert_select "#zakat_group_cash", text: /#{accounts(:depository).name}/
-    assert_select "#zakat_breakdown", text: /#{Regexp.escape(I18n.t("zakat.show.limitations.aggregation"))}/
+    assert_select "details#zakat_about:not([open]) #zakat_limitations", text: /#{Regexp.escape(I18n.t("zakat.about.limitations.aggregation"))}/
     assert_select "#zakat_net_wealth"
     assert_select "#zakat_estimate"
     assert_select "#zakat_completed_hawls"
-    assert_select "#zakat_hawl"
+    assert_select "#zakat_hawl [role='img']"
+    assert_select "#zakat_readiness"
     assert_select "a[href='#{zakat_metal_prices_path}'][data-turbo-frame='modal']"
+    assert_select "a[href='#{settings_zakat_path}'][data-turbo-frame='drawer']"
+    assert_select "a[href='#{breakdown_zakat_path}'][data-turbo-frame='drawer']"
+  end
+
+  test "opens the tab named in the URL" do
+    set_preferences(preview: true, zakat: true)
+
+    get zakat_path(tab: "history")
+
+    assert_select "[role='tabpanel']:not(.hidden) #zakat_assessments"
+    assert_select "[role='tabpanel'].hidden #zakat_hero"
+
+    get zakat_path(tab: "bogus")
+    assert_select "[role='tabpanel']:not(.hidden) #zakat_hero"
+  end
+
+  test "renders the full breakdown in a dialog" do
+    set_preferences(preview: true, zakat: true)
+
+    get breakdown_zakat_path
+
+    assert_response :success
+    assert_select "dialog #zakat_breakdown", text: /#{Regexp.escape(I18n.t("zakat.breakdown.cash"))}/
+  end
+
+  test "explains when the hawl start cannot be confirmed" do
+    set_preferences(preview: true, zakat: true)
+
+    get hawl_start_zakat_path
+
+    assert_response :success
+    assert_select "dialog", text: /#{Regexp.escape(I18n.t("zakat.update.no_start_to_confirm"))}/
+    assert_select "#zakat_confirm_start", count: 0
+  end
+
+  test "the running hawl shows twelve lunar months and links its readiness items to their forms" do
+    set_preferences(preview: true, zakat: true)
+    @user.family.update!(currency: "USD")
+    first_day = Date.current - 20
+    ExchangeRate.upsert_all((first_day..Date.current).map { |date|
+      { from_currency: "XAU", to_currency: "USD", date: date, rate: Zakat::MetalPrice::TROY_OUNCE_GRAMS * 100 }
+    }, unique_by: %i[from_currency to_currency date])
+    account = @user.family.accounts.create!(name: "Savings", owner: @user, balance: 0, currency: "USD", accountable: Depository.new)
+    account.balances.create!(date: Date.current - 800, balance: 1_000_000, start_cash_balance: 1_000_000, currency: "USD")
+
+    get zakat_path
+
+    assert_select "#zakat_hawl [data-segment-state]", count: 12
+    assert_select "#zakat_hawl a[href='#{hawl_start_zakat_path}']"
+    assert_select "#zakat_readiness a[href='#{hawl_start_zakat_path}']"
+
+    get hawl_start_zakat_path
+    assert_select "dialog form#zakat_confirm_start input[name='hawl_start_confirmed_on']"
   end
 
   test "shows the estimate for a completed hawl with the price it used" do
@@ -79,6 +136,9 @@ class ZakatControllerTest < ActionDispatch::IntegrationTest
 
     patch zakat_path(include_personal_jewellery: true)
     assert_redirected_to zakat_path
+
+    patch zakat_path(include_personal_jewellery: true, tab: "assets")
+    assert_redirected_to zakat_path(tab: "assets")
     assert @user.reload.zakat_include_personal_jewellery?
 
     patch zakat_path(include_personal_jewellery: false)
@@ -121,10 +181,11 @@ class ZakatControllerTest < ActionDispatch::IntegrationTest
     assert_nil @user.reload.zakat_hawl_start_confirmed_on
   end
 
-  test "the nisab selector defaults to gold and saves silver for this user only" do
+  test "the settings dialog defaults to gold and saves silver for this user only" do
     set_preferences(preview: true, zakat: true)
-    get zakat_path
-    assert_select "[aria-current='true']", text: I18n.t("zakat.nisab_selector.bases.gold")
+    get settings_zakat_path
+    assert_select "dialog [aria-current='true']", text: I18n.t("zakat.settings.nisab.bases.gold")
+    assert_select "dialog a[data-turbo-frame='_top'][data-turbo-method='patch']", count: 4
 
     patch zakat_path(nisab_basis: "silver")
     assert_redirected_to zakat_path

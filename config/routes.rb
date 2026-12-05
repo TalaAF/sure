@@ -508,6 +508,9 @@ Rails.application.routes.draw do
 
   # Per-user Zakat estimate (preview, opt-in from Settings → Preferences).
   resource :zakat, only: %i[show update], controller: "zakat" do
+    get :settings
+    get :breakdown
+    get :hawl_start
     resources :metal_prices, only: %i[index create destroy], controller: "zakat_metal_prices"
     resources :assessments, only: :create, controller: "zakat_assessments" do
       resources :payments, only: %i[create destroy], controller: "zakat_payments"

@@ -9,7 +9,7 @@ class ZakatAssessmentsController < ApplicationController
     overview = Zakat::Overview.new(user: Current.user)
     finish = Date.iso8601(params[:hawl_end_date].to_s)
     if Current.user.zakat_assessments.exists?(hawl_end_date: finish)
-      return redirect_to zakat_path, alert: t(".already_recorded")
+      return redirect_to zakat_path(tab: "history"), alert: t(".already_recorded")
     end
 
     hawl = overview.unrecorded_hawls.find do |candidate|
@@ -18,29 +18,29 @@ class ZakatAssessmentsController < ApplicationController
     end
 
     if hawl.nil? || !hawl.assessable?
-      return redirect_to zakat_path, alert: t(".not_assessable")
+      return redirect_to zakat_path(tab: "history"), alert: t(".not_assessable")
     end
 
     if params.key?(:reviewed_amount) &&
         (params[:reviewed_amount] != hawl.zakat.amount.to_s("F") || params[:reviewed_currency] != hawl.zakat.currency.iso_code)
-      return redirect_to zakat_path, alert: t(".amount_changed")
+      return redirect_to zakat_path(tab: "history"), alert: t(".amount_changed")
     end
 
     if (recorded = overview.overlapping_assessment(hawl))
-      return redirect_to zakat_path, alert: t(".overlaps", date: helpers.format_date(recorded.hawl_end_date))
+      return redirect_to zakat_path(tab: "history"), alert: t(".overlaps", date: helpers.format_date(recorded.hawl_end_date))
     end
 
     missing = overview.required_confirmations(hawl).reject { |key| confirmed?(key) }
     if missing.any?
-      return redirect_to zakat_path, alert: t(".#{missing.first}")
+      return redirect_to zakat_path(tab: "history"), alert: t(".#{missing.first}")
     end
 
     ZakatAssessment.record!(user: Current.user, hawl: hawl)
-    redirect_to zakat_path, notice: t(".success")
+    redirect_to zakat_path(tab: "history"), notice: t(".success")
   rescue Date::Error
-    redirect_to zakat_path, alert: t(".not_assessable")
+    redirect_to zakat_path(tab: "history"), alert: t(".not_assessable")
   rescue ActiveRecord::RecordInvalid, ActiveRecord::RecordNotUnique
-    redirect_to zakat_path, alert: t(".already_recorded")
+    redirect_to zakat_path(tab: "history"), alert: t(".already_recorded")
   end
 
   private

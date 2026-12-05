@@ -80,7 +80,7 @@ class Zakat::MetalPrice
     per_gram * grams
   end
 
-  # The cash nisab (darifta #310): 85 grams of 24K gold at this gold price.
+  # The gold nisab: 85 grams of 24K gold at this gold price.
   def cash_nisab
     raise ArgumentError, "the cash nisab is priced in gold" unless metal == "gold"
 
