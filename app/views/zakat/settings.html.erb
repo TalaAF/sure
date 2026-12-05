@@ -20,7 +20,6 @@
         <dl class="rounded-lg bg-container-inset px-3 py-2 space-y-1 text-sm">
           <%= render DS::DetailRow.new(label: t(".fixed.rate"), value: number_to_percentage(Zakat::Rules::RATE * 100, precision: 1)) %>
           <%= render DS::DetailRow.new(label: t(".fixed.hawl"), value: t(".fixed.hawl_value")) %>
-          <%= render DS::DetailRow.new(label: t(".fixed.jewellery"), value: t(".fixed.jewellery_value")) %>
           <%= render DS::DetailRow.new(label: t(".fixed.currency"), value: @overview.currency) %>
         </dl>
         <p class="text-xs text-secondary">

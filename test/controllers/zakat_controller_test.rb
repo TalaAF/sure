@@ -234,7 +234,7 @@ class ZakatControllerTest < ActionDispatch::IntegrationTest
     assert_select "dialog [aria-current='true']", text: I18n.t("zakat.settings.nisab.bases.gold")
     assert_select "dialog a[data-turbo-frame='_top'][data-turbo-method='patch']", count: 2
     assert_select "dialog #zakat_price_settings a[href='#{zakat_metal_prices_path}'][data-turbo-frame='modal']"
-    assert_select "dialog", text: /#{I18n.t("zakat.settings.fixed.jewellery_value")}/
+    assert_select "dialog", text: /Personal-use jewellery/, count: 0
 
     patch zakat_path(nisab_basis: "silver")
     assert_redirected_to zakat_path

@@ -164,8 +164,6 @@ en:
         rate: Zakat rate
         hawl: Hawl length
         hawl_value: One Hijri year
-        jewellery: Personal-use jewellery
-        jewellery_value: Not included
         currency: Currency
         currency_hint_html: "Sure uses your base currency. You can change it in %{link}."
         preferences: Preferences
